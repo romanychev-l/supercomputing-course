@@ -1,0 +1,552 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\title{Введение в суперкомпьютерные вычисления}
+\subtitle{Параллельные и распределенные вычисления}
+\author{Исходный курс: Владимир Корхов (СПбГУ) \\ Перенос в LaTeX: Саша Р}
+\date{}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 2
+\begin{frame}{Базовые концепции}
+  \vfill
+  {\Large\bfseries Параллельные и распределенные вычисления}
+  \vfill
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 3
+\begin{frame}{Что это и зачем?}
+  \begin{itemize}
+    \item Миссия технологий параллельных и распределенных вычислений:
+  \end{itemize}
+  \vfill
+  \begin{center}
+    \Large
+    организация эффективного взаимодействия между несколькими
+    функциональными устройствами, решающими общую задачу.
+  \end{center}
+  \vfill
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 4
+\begin{frame}{Параллельные вычисления}
+  Под \emph{параллельными вычислениями} можно понимать процессы решения задач,
+  в которых в один и тот же момент времени могут выполняться одновременно
+  несколько вычислительных операций.
+
+  \bigskip
+  При этом:
+  \begin{itemize}
+    \item Одновременно выполняемые операции должны быть направлены на решение общей задачи.
+    \item Параллельные вычисления следует отличать от многозадачных (многопрограммных)
+          режимов работы последовательных ЭВМ.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 5
+\begin{frame}{Параллельные и распределенные вычисления}
+  \begin{itemize}
+    \item \textbf{Параллельные вычисления}
+      \begin{itemize}
+        \item оборудование, находящееся, как правило, в одном физическом месте;
+              узлы тесно соединены между собой и все параметры их работы известны.
+      \end{itemize}
+    \medskip
+    \item \textbf{Распределенные вычисления}
+      \begin{itemize}
+        \item нет тесной постоянной связи между узлами, соответственно названию,
+              они распределены по некоторой территории и параметры работы этой
+              системы динамичны и не всегда известны.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 6
+\begin{frame}{Многопроцессорные системы}
+  Наиболее распространенные типы многопроцессорных вычислительных систем:
+  \bigskip
+  \begin{itemize}
+    \item системы высокой надежности
+    \item системы для высокопроизводительных вычислений (high-performance computing)
+    \item системы для высокопоточных вычислений (\emph{вычислений с высокой
+          пропускной способностью}, high-throughput computing)
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 7
+\begin{frame}{Необходимость параллельных вычислений}
+  Применение параллельных вычислительных систем является стратегическим
+  направлением развития вычислительной техники.
+  \medskip
+  \begin{itemize}
+    \item Опережение потребности вычислений быстродействия существующих
+          компьютерных систем (ex., Problems of Grand Challenge):
+          {\small моделирование климата, генная инженерия, проектирование
+          интегральных схем, анализ загрязнения окружающей среды, создание
+          лекарственных препаратов и др.}
+    \item Теоретическая ограниченность роста производительности последовательных компьютеров.
+    \item Резкое снижение стоимости многопроцессорных (\emph{параллельных})
+          вычислительных систем.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 8
+\begin{frame}{«Grand challenges»}
+  \footnotesize
+  \begin{itemize}
+    \item \textbf{Grand Challenges} were USA policy terms set as goals in the
+          late 1980s for funding high-performance computing and communications
+          research in part in response to the \emph{Japanese 5th Generation}
+          (or Next Generation) 10-year project.
+    \item A grand challenge is a fundamental problem in science or engineering,
+          with broad applications, whose solution would be enabled by the
+          application of high performance computing resources that could become
+          available in the near future.
+  \end{itemize}
+  \smallskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Предсказания погоды, климата и глобальных изменений в атмосфере
+        \item Науки о материалах
+        \item Построение полупроводниковых приборов
+        \item Сверхпроводимость
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item Структурная биология
+        \item Разработка фармацевтических препаратов
+        \item Генетика
+        \item Гидро- и газодинамика
+        \item и др.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 9
+\begin{frame}{Federal Plan for High-End Computing}
+  \framesubtitle{Office of Science and Technology Policy. May 10, 2004}
+  \begin{block}{Критерии оценки: Область / Приложения / Задачи}
+    Увеличение потенциального выхода в 100--1000 раз.
+  \end{block}
+  \smallskip
+  \begin{itemize}
+    \item Физика
+    \item Нанонаука (nano-science)
+    \item Аэронавтика
+    \item Науки о жизни (биология, медицина и т.п.)
+    \item Национальная безопасность
+    \item Науки о Земле и атмосфере
+    \item Энергетика и окружающая среда
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 10
+\begin{frame}{Векторные и параллельные компьютеры}
+  Компьютеры, составленные из ряда параллельно работающих вычислительных модулей:
+  \begin{quote}
+    \textbf{\emph{параллельные компьютеры}}
+  \end{quote}
+
+  \bigskip
+  Компьютеры, в которых есть аппаратная реализация работы с наборами данных (векторами):
+  \begin{quote}
+    \textbf{\emph{векторные компьютеры}}
+  \end{quote}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 11
+\begin{frame}{Векторные вычисления}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.68\textheight,keepaspectratio]{assets/page11-vector-addition.png}
+
+    \smallskip
+    {\scriptsize Схема сложения векторов $\vec{c} = \vec{a} + \vec{b}$. Источник: \texttt{hpc-lec03.pdf}, стр.~11}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 12
+\begin{frame}{Параллелизм в архитектуре компьютеров}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Параллелизм}
+      \medskip
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/page12-parallelism.png}
+      \end{center}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Конвейерность}
+      \medskip
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/page12-pipeline.png}
+      \end{center}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{center}
+    {\scriptsize Источник схем: \texttt{hpc-lec03.pdf}, стр.~12}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 13
+\begin{frame}{Последовательная обработка данных}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      Суммирование векторов $C = A + B$ с помощью \textbf{1} последовательного устройства.
+
+      \bigskip
+      Устройство выполняет \textbf{1} операцию за \textbf{5 тактов}.
+
+      \bigskip
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \bigskip
+      Время выполнения данной операции: \textbf{500 тактов}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{assets/page13-sequential-diagram.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~13}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 14
+\begin{frame}{Параллельная обработка данных}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      Суммирование векторов $C = A + B$ с помощью \textbf{2} одинаковых последовательных устройств.
+
+      \bigskip
+      Каждое устройство выполняет по \textbf{1} операции за \textbf{5 тактов}.
+
+      \bigskip
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \bigskip
+      Время выполнения данной операции: \textbf{250 тактов}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{assets/page14-parallel-diagram.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~14}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 15
+\begin{frame}{Конвейерная обработка данных}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      Суммирование векторов $C = A + B$ с помощью конвейерного устройства.
+
+      \bigskip
+      Конвейерное устройство состоит из \textbf{5} ступеней. Каждая из 5 ступеней срабатывает за \textbf{1 такт}.
+
+      \bigskip
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \bigskip
+      Время выполнения данной операции: \textbf{104 такта}.
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{assets/page15-pipeline-diagram.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~15}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 16
+\begin{frame}{Классификация архитектур по параллельной обработке данных}
+  В 1966 году М.~Флинном (Michael~J.~Flynn) был предложен чрезвычайно удобный подход к классификации архитектур вычислительных систем. В его основу было положено понятие потока, под которым понимается последовательность элементов, команд или данных, обрабатываемых процессором. Соответствующая система классификации основана на рассмотрении числа потоков инструкций и потоков данных и описывает четыре архитектурных класса:
+  \medskip
+  \begin{itemize}
+    \item \textbf{SISD} = Single Instruction Single Data
+    \item \textbf{MISD} = Multiple Instruction Single Data
+    \item \textbf{SIMD} = Single Instruction Multiple Data
+    \item \textbf{MIMD} = Multiple Instruction Multiple Data
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 17
+\begin{frame}{SISD}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.28\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/page17-sisd.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~17}
+      \end{center}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \small
+      \textbf{SISD} (single instruction stream / single data stream) --- одиночный поток команд и одиночный поток данных.
+
+      \medskip
+      К этому классу относятся последовательные компьютерные системы, которые имеют один центральный процессор, способный обрабатывать только один поток последовательно исполняемых инструкций. Для увеличения скорости обработки команд и скорости выполнения арифметических операций может применяться конвейерная обработка. В случае векторных систем векторный поток данных следует рассматривать как поток из одиночных неделимых векторов.
+
+      \medskip
+      Примерами компьютеров с архитектурой SISD могут служить большинство рабочих станций Compaq, Hewlett-Packard и Sun Microsystems.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 18
+\begin{frame}{SIMD}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.28\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/page18-simd.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~18}
+      \end{center}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \textbf{SIMD} (single instruction stream / multiple data stream) --- одиночный поток команд и множественный поток данных.
+
+      \bigskip
+      Эти системы обычно имеют большое количество процессоров, которые могут выполнять одну и ту же инструкцию относительно разных данных в жесткой конфигурации.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 19
+\begin{frame}{MISD}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.28\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/page19-misd.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~19}
+      \end{center}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \textbf{MISD} (multiple instruction stream / single data stream) --- множественный поток команд и одиночный поток данных.
+
+      \bigskip
+      Теоретически в этом типе машин множество инструкций должно выполняться над единственным потоком данных. До сих пор ни одной реальной машины, попадающей в данный класс, создано не было.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 20
+\begin{frame}{MIMD}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.28\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/page20-mimd.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~20}
+      \end{center}
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \textbf{MIMD} (multiple instruction stream / multiple data stream) --- множественный поток команд и множественный поток данных.
+
+      \bigskip
+      Эти машины параллельно выполняют несколько потоков инструкций над различными потоками данных. В отличие от многопроцессорных SISD-машин, команды и данные связаны, потому что они представляют различные части одной и той же задачи.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 21
+\begin{frame}{Классификация Флинна}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.72\textheight,keepaspectratio]{assets/page21-flynn-summary.png}
+
+    \smallskip
+    {\scriptsize Сводная схема классификации Флинна (УУ --- устройство управления, ПР --- процессор, ПД --- поток данных). Источник: \texttt{hpc-lec03.pdf}, стр.~21}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 22
+\begin{frame}{Классификация Хокни}
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.72\textheight,keepaspectratio]{assets/page22-hockney.png}
+
+    \smallskip
+    {\scriptsize Классификация MIMD-систем по Хокни. Источник: \texttt{hpc-lec03.pdf}, стр.~22}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 23
+\begin{frame}{Классификация параллельных компьютеров по организации памяти}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X}
+    \toprule
+    Тип & Расшифровка и характеристика \\
+    \midrule
+    SMP & symmetrical multiprocessing --- система с общей памятью \\
+    MPP & massive parallel processing --- система с распределённой памятью \\
+    NUMA & non-uniform memory access --- система с неоднородным доступом к памяти \\
+    Кластеры & связанный набор полноценных компьютеров, используемый в качестве единого ресурса \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 24
+\begin{frame}{MPP-архитектура}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{assets/page24-mpp.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~24}
+      \end{center}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{MPP} (massive parallel processing) --- система с распределённой памятью.
+
+      \medskip
+      Особенность MPP-архитектуры --- память физически разделена.
+
+      \medskip
+      \textbf{Достоинства:} хорошая масштабируемость системы.
+    \end{column}
+  \end{columns}
+  \smallskip
+  \small
+  \textbf{Недостатки:}
+  \begin{itemize}
+    \item отсутствие общей памяти заметно снижает скорость межпроцессорного обмена;
+    \item процессор использует ограниченный объем локального банка данных;
+    \item сложность разработки программного обеспечения.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 25
+\begin{frame}{SMP-архитектура}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/page25-smp.png}
+
+        {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~25}
+      \end{center}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{SMP} (symmetric multiprocessing) --- симметричная многопроцессорная архитектура.
+
+      \medskip
+      Особенность SMP-архитектуры --- общая физическая память, разделяемая всеми процессорами.
+
+      \medskip
+      \textbf{Достоинства:}
+      \begin{itemize}
+        \item простота и универсальность для программирования;
+        \item простота эксплуатации.
+      \end{itemize}
+
+      \medskip
+      \textbf{Недостатки:} плохо масштабируются.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 26
+\begin{frame}{NUMA}
+  \begin{center}
+    \includegraphics[width=0.82\textwidth,height=0.36\textheight,keepaspectratio]{assets/page26-numa.png}
+
+    {\scriptsize Источник: \texttt{hpc-lec03.pdf}, стр.~26}
+  \end{center}
+  \small
+  \textbf{NUMA} --- Non-Uniform Memory Access, неоднородный доступ к памяти.
+
+  \smallskip
+  Особенность архитектуры --- каждый процессор имеет локальную память, но имеет доступ к памяти других процессоров.
+
+  \smallskip
+  \textbf{Достоинства:} совмещает достоинства систем с общей памятью с относительной дешевизной систем с раздельной памятью.
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 27
+\begin{frame}{Кластеры}
+  Кластер представляет собой два или более компьютеров (часто называемых узлами), объединяемые при помощи сетевых технологий на базе шинной архитектуры или коммутатора и предстающие перед пользователями в качестве единого информационно-вычислительного ресурса.
+
+  \bigskip
+  Как правило, кластеры собираются на базе стандартных комплектующих элементов.
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 28
+\begin{frame}{Гибридные системы}
+  Система с гетерогенной аппаратной вычислительной структурой, например CPU+GPU.
+
+  \bigskip
+  \textbf{Вычисления на ускорителях/сопроцессорах:}
+  \begin{itemize}
+    \item GPGPU (General-purpose computing on graphics processing units):
+      \begin{itemize}
+        \item Nvidia
+        \item AMD
+      \end{itemize}
+    \item Intel Xeon Phi / Intel MIC --- Many Integrated Core architecture
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 29
+\begin{frame}{Технологии и библиотеки}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{0.34\textwidth} >{\raggedright\arraybackslash}X}
+    \toprule
+    Модель / класс систем & Технологии и библиотеки \\
+    \midrule
+    Общая память & POSIX threads, OpenMP, Intel Cilk Plus, Intel Threading Building Blocks \\
+    Распределенная память & Message Passing Interface (MPI), MapReduce / Hadoop, Spark \\
+    Гибридные системы & CUDA, OpenCL \\
+    Крупномасштабные распределенные системы & Технология Grid \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\end{document}
