@@ -1,6 +1,7 @@
 \documentclass[aspectratio=169,11pt]{beamer}
 \input{../common/fonts.tex}
 \usepackage{amsmath}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \setbeamertemplate{navigation symbols}{}
@@ -8,7 +9,7 @@
 
 \title{Введение в суперкомпьютерные вычисления}
 \subtitle{High-Performance Computing (HPC). Лекция 1: история, производительность и рейтинги}
-\author{Автор исходного курса: В.\,В.\,Корхов (СПбГУ)\\Автор переноса: stastashpulatov}
+\author{Автор исходного курса: В.\texorpdfstring{\,}{ }В.\texorpdfstring{\,}{ }Корхов (СПбГУ)\texorpdfstring{\\}{; }Автор переноса: stastashpulatov}
 \date{Источник: \texttt{01\_Лекции\_СПбГУ/hpc-lec01-02.pdf} (стр.\ 1--96)}
 
 \begin{document}
@@ -46,6 +47,7 @@
 
 % source-page: 4
 \begin{frame}{Суперкомпьютеры --- что это?}
+  \small
   \begin{itemize}
     \item Суперкомпьютеры --- это компьютеры, которые работают значительно быстрее остальной массы современных компьютеров;
     \item Суперкомпьютеры --- это компьютеры, которые занимают большой зал;
@@ -53,11 +55,11 @@
     \item Суперкомпьютеры --- это компьютеры, которые стоят больше 1 млн долл.;
     \item Суперкомпьютеры --- это компьютеры, мощности которых немного не хватает для решения актуальных вычислительно сложных задач.
   \end{itemize}
-  \vspace{0.4em}
+  \vspace{0.2em}
   \raggedleft\textit{В.\,В.\,Воеводин, НИВЦ МГУ}
-  \vspace{0.6em}
+  \vspace{0.3em}
   \begin{block}{Комментарий}
-    \small
+    \footnotesize
     Пороги массы, площади и цены носят исторический и иллюстративный характер; ключевым остаётся отставание доступной мощности от требований актуальных задач.
   \end{block}
 \end{frame}
@@ -567,7 +569,8 @@
 \begin{frame}{История (1970--1990): векторные системы}
   \centering
   \scriptsize
-  \begin{tabular}{@{}llll@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
     \toprule
     Год & Название & Пиковая скорость & Местоположение \\
     \midrule
@@ -577,7 +580,7 @@
     1983 & Cray X-MP & 500 MFLOPS (4 CPU) & Los Alamos Lab, США \\
     1985 & Cray-2 & 1{,}95 GFLOPS (4 CPU), 3{,}9 GFLOPS (8 CPU) & Lawrence Livermore Lab, США \\
     1989 & ETA-10G & 10{,}3 GFLOPS (вект. пик, 8 CPU) & --- \\
-    1990 & Fujitsu Numerical Wind Tunnel & 236 GFLOPS & National Aerospace Lab, Япония \\
+    1990 & Fujitsu NWT & 236 GFLOPS & National Aerospace Lab, Япония \\
     \bottomrule
   \end{tabular}
 \end{frame}
@@ -681,7 +684,7 @@
         \item Плотная упаковка интегральных схем.
         \item Жидкостное охлаждение.
         \item Конвейер команд и векторизация.
-        \item Параллельный/векторизующий компилятор Cray FORTRAN.
+        \item Параллельный и векторизующий компилятор Cray FORTRAN.
       \end{itemize}
     \end{column}
     \begin{column}{0.50\textwidth}
@@ -816,7 +819,8 @@
 % source-page: 45
 \begin{frame}{Недавняя история (1991--2010)}
   \centering
-  \small
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}llll@{}}
     \toprule
     Год & Название & Пиковая скорость & Местоположение \\
@@ -1078,7 +1082,8 @@
 \begin{frame}{Эпоха GPU (с 2010 г.)}
   \centering
   \scriptsize
-  \begin{tabular}{@{}llll@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lllp{4.7cm}@{}}
     \toprule
     Год & Название & Пиковая скорость & Местоположение \\
     \midrule
@@ -1386,6 +1391,7 @@
 \begin{frame}{Лидеры Top500 на ноябрь 2021 года}
   \centering
   \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}rllrrll@{}}
     \toprule
     \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & Страна & Год \\
@@ -1410,17 +1416,18 @@
 \begin{frame}{Лидеры Top500 на июнь 2023 года}
   \centering
   \scriptsize
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}rllrrll@{}}
     \toprule
-    \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & Площадка / страна & Год \\
+    \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & Страна & Год \\
     \midrule
-    1 & Frontier & HPE Cray EX235a & 1194{,}00 & 1679{,}82 & ORNL, США & 2023 \\
-    2 & Fugaku & Supercomputer Fugaku & 442{,}010 & 537{,}212 & RIKEN, Япония & 2020 \\
-    3 & LUMI & HPE Cray EX235a & 309{,}10 & 428{,}70 & EuroHPC/CSC, Финляндия & 2022 \\
-    4 & Leonardo & BullSequana XH2000 & 238{,}70 & 304{,}47 & EuroHPC/CINECA, Италия & 2023 \\
-    5 & Summit & IBM Power System AC922 & 148{,}600 & 200{,}795 & ORNL, США & 2018 \\
-    6 & Sierra & IBM Power System S922LC & 94{,}640 & 125{,}712 & LLNL, США & 2018 \\
-    7 & Sunway TaihuLight & Sunway MPP & 93{,}015 & 125{,}436 & NRCPC, Китай & 2016 \\
+    1 & Frontier & HPE Cray EX235a & 1194{,}00 & 1679{,}82 & США (ORNL) & 2023 \\
+    2 & Fugaku & Fugaku (RIKEN) & 442{,}010 & 537{,}212 & Япония & 2020 \\
+    3 & LUMI & HPE Cray EX235a & 309{,}10 & 428{,}70 & Финляндия (CSC) & 2022 \\
+    4 & Leonardo & BullSequana XH2000 & 238{,}70 & 304{,}47 & Италия (CINECA) & 2023 \\
+    5 & Summit & IBM Power AC922 & 148{,}600 & 200{,}795 & США (ORNL) & 2018 \\
+    6 & Sierra & IBM Power S922LC & 94{,}640 & 125{,}712 & США (LLNL) & 2018 \\
+    7 & Sunway TaihuLight & Sunway MPP & 93{,}015 & 125{,}436 & Китай (NRCPC) & 2016 \\
     \bottomrule
   \end{tabular}
   \par\vspace{0.3em}
@@ -1430,7 +1437,8 @@
 % source-page: 78
 \begin{frame}{Лидеры Top500 на июнь 2024 года}
   \centering
-  \scriptsize
+  \tiny
+  \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}rllrrrll@{}}
     \toprule
     \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & Всего ядер & Страна & Год \\
@@ -1453,9 +1461,10 @@
 \begin{frame}{Лидеры Top500 на июнь 2025 года}
   \centering
   \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{@{}rllrrrl@{}}
     \toprule
-    \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & Мощность, МВт & Страна, год \\
+    \# & Система & Модель & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s & $P$, МВт & Страна, год \\
     \midrule
     1 & El Capitan & HPE Cray EX255a & 1742{,}00 & 2746{,}38 & 29{,}6 & США, 2024 \\
     2 & Frontier & HPE Cray EX235a & 1353{,}00 & 2055{,}72 & 24{,}6 & США, 2022 \\
@@ -1477,7 +1486,8 @@
 \begin{frame}{Россия в TOP500 (июнь 2024 года)}
   \centering
   \scriptsize
-  \begin{tabular}{@{}rp{8.2cm}rrr@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}r>{\raggedright\arraybackslash}p{6.8cm}rrr@{}}
     \toprule
     Место & Система (платформа и организация) & Ядра & $R_{\mathrm{max}}$, PF/s & $R_{\mathrm{peak}}$, PF/s \\
     \midrule
@@ -1521,9 +1531,10 @@
     \begin{column}{0.48\textwidth}
       \centering
       \scriptsize
-      \begin{tabular}{@{}lr@{\qquad}lr@{}}
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lr@{\hspace{0.7em}}lr@{}}
         \toprule
-        Страна & Систем & Страна & Систем \\
+        Страна & Сист. & Страна & Сист. \\
         \midrule
         США & 171 & Канада & 10 \\
         Китай & 80 & Нидерланды & 9 \\
@@ -1539,9 +1550,10 @@
     \begin{column}{0.48\textwidth}
       \centering
       \scriptsize
-      \begin{tabular}{@{}lr@{\qquad}lr@{}}
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lr@{\hspace{0.7em}}lr@{}}
         \toprule
-        Страна / терр. & Систем & Страна & Систем \\
+        Страна / терр. & Сист. & Страна & Сист. \\
         \midrule
         Тайвань & 6 & Сингапур & 3 \\
         Швейцария & 5 & Люксембург & 2 \\
@@ -1587,6 +1599,7 @@
 \begin{frame}{Рейтинг HPCG --- июнь 2023 года}
   \centering
   \scriptsize
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}rrlrrr@{}}
     \toprule
     HPCG & TOP500 & Система & Ядра & $R_{\mathrm{max}}$ (PF/s) & HPCG (TF/s) \\
@@ -1606,6 +1619,7 @@
 \begin{frame}{Рейтинг HPCG --- июнь 2024 года}
   \centering
   \scriptsize
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}rrlrrr@{}}
     \toprule
     HPCG & TOP500 & Система & Ядра & $R_{\mathrm{max}}$ (PF/s) & HPCG (TF/s) \\
@@ -1650,7 +1664,8 @@
 \begin{frame}{Green500 --- июнь 2023 года}
   \centering
   \scriptsize
-  \begin{tabular}{@{}rrlrrrr@{}}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{4.6cm}rrrr@{}}
     \toprule
     Rank & TOP500 & Система & Ядра & $R_{\mathrm{max}}$ (PF/s) & Мощность, кВт & GFlops/Вт \\
     \midrule
@@ -1667,7 +1682,8 @@
 \begin{frame}{Green500 --- июнь 2024 года}
   \centering
   \scriptsize
-  \begin{tabular}{@{}rrlrrrr@{}}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{4.6cm}rrrr@{}}
     \toprule
     Rank & TOP500 & Система & Ядра & $R_{\mathrm{max}}$ (PF/s) & Мощность, кВт & GFlops/Вт \\
     \midrule
