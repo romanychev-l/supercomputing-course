@@ -1,0 +1,1019 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\definecolor{spbuGold}{RGB}{180,145,25}
+\definecolor{spbuFill}{RGB}{255,212,168}
+\definecolor{spbuLight}{RGB}{242,242,242}
+
+\tikzset{
+  archbox/.style={
+    draw=black!80,
+    fill=spbuFill,
+    line width=0.6pt,
+    align=center,
+    font=\small
+  },
+  graybox/.style={
+    draw=black!70,
+    fill=spbuLight,
+    line width=0.55pt,
+    align=center,
+    font=\scriptsize
+  },
+  plainbox/.style={
+    draw=black!80,
+    fill=white,
+    line width=0.6pt,
+    align=center,
+    font=\small
+  },
+  dblarrow/.style={
+    <->,
+    >=Triangle,
+    line width=1.4pt,
+    draw=black!65
+  },
+  thinarrow/.style={
+    ->,
+    >=Latex,
+    line width=0.6pt,
+    draw=black!80
+  }
+}
+
+\title{Введение в суперкомпьютерные вычисления}
+\subtitle{Лекция 2. Параллельные и распределённые вычисления: архитектуры и память}
+\author{Автор исходного курса: В.\texorpdfstring{\,}{ }В.\texorpdfstring{\,}{ }Корхов (СПбГУ)\texorpdfstring{\\}{; }Автор переноса: stastashpulatov}
+\date{Источник: \texttt{01\_Лекции\_СПбГУ/hpc-lec03.pdf} (стр.\ 1--29)}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec03.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-page: 2
+\begin{frame}{Базовые концепции}
+  \vfill
+  \begin{center}
+    {\Large\bfseries Параллельные и распределённые вычисления}
+  \end{center}
+  \vspace{1.2em}
+  \begin{block}{Основные разделы лекции}
+    \small
+    \begin{itemize}
+      \item Определения, мотивация и классы задач (\textit{Grand Challenges}, HPC и HTC).
+      \item Векторные и параллельные вычисления: последовательная, параллельная и конвейерная обработка.
+      \item Классификации архитектур (Флинна и Хокни).
+      \item Организация памяти (MPP, SMP, NUMA, кластеры), гибридные системы и программные технологии.
+    \end{itemize}
+  \end{block}
+  \vfill
+\end{frame}
+
+% source-page: 3
+\begin{frame}{Что это и зачем?}
+  \begin{itemize}
+    \item Миссия технологий параллельных и распределённых вычислений:
+  \end{itemize}
+  \vspace{1.2em}
+  \begin{center}
+    \begin{minipage}{0.82\textwidth}
+      \begin{block}{}
+        \centering\large
+        организация эффективного взаимодействия между несколькими функциональными устройствами, решающими общую задачу.
+      \end{block}
+    \end{minipage}
+  \end{center}
+\end{frame}
+
+% source-page: 4
+\begin{frame}{Параллельные вычисления}
+  Под \textit{параллельными вычислениями} понимают процессы решения задач, в которых в один и тот же момент времени могут выполняться одновременно несколько вычислительных операций.
+
+  \vspace{0.8em}
+  При этом:
+  \begin{itemize}
+    \item одновременно выполняемые операции должны быть направлены на решение общей задачи;
+    \item параллельные вычисления следует отличать от многозадачных (многопрограммных) режимов работы последовательных ЭВМ.
+  \end{itemize}
+
+  \vspace{0.6em}
+  \begin{block}{Пояснение}
+    \small
+    Чередование нескольких задач на одном вычислительном ядре за счёт переключения контекста --- это \textit{конкурентность} (\textit{concurrency}), а не физический \textit{параллелизм}.
+  \end{block}
+\end{frame}
+
+% source-page: 5
+\begin{frame}{Параллельные и распределённые вычисления}
+  \begin{itemize}
+    \item \textbf{Параллельные вычисления}
+    \begin{itemize}
+      \item оборудование, находящееся, как правило, в одном физическом месте;
+      \item узлы тесно соединены между собой, и все параметры их работы известны (например, вычислительный кластер).
+    \end{itemize}
+    \vspace{0.6em}
+    \item \textbf{Распределённые вычисления}
+    \begin{itemize}
+      \item нет тесной постоянной связи между узлами;
+      \item соответственно названию, узлы распределены по некоторой территории, а параметры работы системы динамичны и не всегда известны (например, добровольные вычисления).
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 6
+\begin{frame}{Многопроцессорные системы}
+  Наиболее распространённые типы многопроцессорных вычислительных систем:
+  \vspace{0.6em}
+  \begin{itemize}
+    \item системы высокой надёжности (отказоустойчивость и непрерывность работы);
+    \item системы для высокопроизводительных вычислений (\textit{high-performance computing}, HPC) --- минимизация времени решения одной большой задачи;
+    \item системы для высокопоточных вычислений (\textit{вычислений с высокой пропускной способностью}, \textit{high-throughput computing}, HTC) --- максимизация числа завершённых независимых заданий за длительный период.
+  \end{itemize}
+\end{frame}
+
+% source-page: 7
+\begin{frame}{Необходимость параллельных вычислений}
+  Применение параллельных вычислительных систем является стратегическим направлением развития вычислительной техники:
+  \vspace{0.6em}
+  \begin{itemize}
+    \item \textbf{Опережение потребностями вычислений} быстродействия существующих компьютерных систем (например, \textit{Problems of Grand Challenge}): моделирование климата, генная инженерия, проектирование интегральных схем, анализ загрязнения окружающей среды, создание лекарственных препаратов и др.
+    \item \textbf{Теоретическая и физическая ограниченность} роста производительности последовательных компьютеров (пределы тактовой частоты и теплоотвода).
+    \item \textbf{Резкое снижение стоимости} многопроцессорных (\textit{параллельных}) вычислительных систем на базе серийных комплектующих.
+  \end{itemize}
+\end{frame}
+
+% source-page: 8
+\begin{frame}{«Grand challenges»}
+  \small
+  \begin{itemize}
+    \item \textbf{Grand Challenges} were USA policy terms set as goals in the late 1980s for funding high-performance computing and communications research in part in response to the Japanese 5th Generation (or Next Generation) 10-year project.
+    \item A grand challenge is a fundamental problem in science or engineering, with broad applications, whose solution would be enabled by the application of high performance computing resources that could become available in the near future.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Предсказания погоды, климата и глобальных изменений в атмосфере
+        \item Науки о материалах
+        \item Построение полупроводниковых приборов
+        \item Сверхпроводимость
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Структурная биология
+        \item Разработка фармацевтических препаратов
+        \item Генетика
+        \item Гидро- и газодинамика и др.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 9
+\begin{frame}{Federal Plan for High-End Computing}
+  \textit{Office of Science and Technology Policy. May 10, 2004}
+
+  \vspace{0.7em}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Области и приложения:}
+      \begin{itemize}
+        \item Физика
+        \item Нанонаука (\textit{nano-science})
+        \item Аэронавтика
+        \item Науки о жизни (биология, медицина и т.п.)
+        \item Национальная безопасность
+        \item Науки о Земле и атмосфере
+        \item Энергетика и окружающая среда
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Задачи программы}
+        \small
+        Повышение эффективности в перечисленных областях и плановое увеличение потенциального выхода в $100\text{--}1000$ раз (историческая оценка программы 2004~г.).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 10
+\begin{frame}{Векторные и параллельные компьютеры}
+  \begin{itemize}
+    \item Компьютеры, составленные из ряда параллельно работающих вычислительных модулей:
+    \par\vspace{0.2em}\textbf{\textit{параллельные компьютеры}}.
+    \vspace{0.8em}
+    \item Компьютеры, в которых есть аппаратная реализация работы с наборами данных (векторами):
+    \par\vspace{0.2em}\textbf{\textit{векторные компьютеры}}.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{block}{Современное сочетание}
+    \small
+    Эти свойства независимы и совмещаются: современный процессор содержит несколько ядер (параллелизм), а внутри каждого ядра есть векторные блоки SSE/AVX (работа с векторами чисел за одну инструкцию).
+  \end{block}
+\end{frame}
+
+% source-page: 11
+\begin{frame}{Векторные вычисления}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.95, every node/.style={transform shape}]
+      \node[font=\large] (va) at (-2.4, 0.45) {$\vec{a}$};
+      \node[font=\large] (vb) at (-2.4, -0.45) {$\vec{b}$};
+      \draw[->, >=Latex, line width=2.2pt, draw=spbuGold] (-1.95, 0.45) -- (-0.85, 0.45);
+      \draw[->, >=Latex, line width=2.2pt, draw=spbuGold] (-1.95, -0.45) -- (-0.85, -0.45);
+
+      \draw[line width=0.9pt] (-0.5, 0) circle (0.30);
+      \draw[line width=0.9pt] (-0.80, 0) -- (-0.20, 0);
+      \draw[line width=0.9pt] (-0.5, -0.30) -- (-0.5, 0.30);
+
+      \foreach \i in {1,...,7} {
+        \pgfmathsetmacro{\x}{0.1 + (\i-1)*1.35}
+        \draw[line width=0.8pt] (\x, -0.65) rectangle (\x+1.35, 0.65);
+        \node[font=\normalsize] at (\x+0.675, 0.30) {$a_{\i}$};
+        \node[font=\normalsize] at (\x+0.675, -0.30) {$b_{\i}$};
+        \draw[->, >=Latex, line width=2.0pt, draw=spbuGold] (\x+0.675, -0.75) -- (\x+0.675, -1.75);
+      }
+
+      \node[font=\small] at (0.775, -2.05) {$a_1 + b_1$};
+      \node[font=\small] at (2.125, -2.05) {$a_2 + b_2$};
+      \node[font=\small] at (3.475, -2.05) {$\dots$};
+      \node[font=\small] at (4.825, -2.05) {$\dots$};
+      \node[font=\small] at (6.175, -2.05) {$\dots$};
+      \node[font=\small] at (7.525, -2.05) {$\dots$};
+      \node[font=\small] at (8.875, -2.05) {$a_7 + b_7$};
+
+      \draw[decorate, decoration={brace, amplitude=9pt, mirror}, line width=0.8pt]
+        (0.25, -2.35) -- (9.40, -2.35)
+        node[midway, below=11pt, font=\Large] {$\vec{c} = \vec{a} + \vec{b}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \small Элементы результата $c_i = a_i + b_i$ не зависят друг от друга и могут вычисляться в произвольном порядке или одновременно.
+\end{frame}
+
+% source-page: 12
+\begin{frame}{Параллелизм и конвейерность}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.92, every node/.style={transform shape}]
+      \node[anchor=west, font=\normalsize] at (0, 2.5) {$\bullet$\quad\textit{Параллелизм}};
+      % 1x unit
+      \draw[thinarrow] (3.1, 2.25) -- (3.65, 2.25);
+      \draw[thinarrow] (3.1, 2.00) -- (3.65, 2.00);
+      \draw[plainbox] (3.65, 1.85) rectangle (4.95, 2.40);
+      \draw[thinarrow] (4.95, 2.125) -- (5.50, 2.125);
+
+      % 3x units
+      \foreach \k/\y in {1/2.85, 2/2.125, 3/1.40} {
+        \draw[thinarrow] (6.2, \y+0.12) -- (6.75, \y+0.12);
+        \draw[thinarrow] (6.2, \y-0.12) -- (6.75, \y-0.12);
+        \draw[plainbox] (6.75, \y-0.27) rectangle (8.05, \y+0.27);
+        \draw[thinarrow] (8.05, \y) -- (8.60, \y);
+      }
+      \node[font=\large, text=blue!60!black] at (7.4, 0.72) {$3\times$};
+
+      % 5x units
+      \foreach \k/\y in {1/3.45, 2/2.80, 3/2.15, 4/1.50, 5/0.85} {
+        \draw[thinarrow] (9.5, \y+0.10) -- (10.05, \y+0.10);
+        \draw[thinarrow] (9.5, \y-0.10) -- (10.05, \y-0.10);
+        \draw[plainbox] (10.05, \y-0.25) rectangle (11.35, \y+0.25);
+        \draw[thinarrow] (11.35, \y) -- (11.90, \y);
+      }
+      \node[font=\large, text=blue!60!black] at (10.7, 0.15) {$5\times$};
+
+      % Pipelining
+      \node[anchor=west, font=\normalsize] at (0, -0.35) {$\bullet$\quad\textit{Конвейерность}};
+      \draw[thinarrow] (1.1, -1.05) -- (1.75, -1.05);
+      \draw[thinarrow] (1.1, -1.30) -- (1.75, -1.30);
+      \foreach \s in {0,...,4} {
+        \pgfmathsetmacro{\sx}{1.75 + \s*1.25}
+        \draw[plainbox] (\sx, -1.50) rectangle (\sx+1.25, -0.85);
+      }
+      \draw[thinarrow] (8.00, -1.175) -- (8.65, -1.175);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% source-page: 13
+\begin{frame}{Последовательная обработка данных}
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \small
+      Суммирование векторов $C = A + B$ с помощью \textbf{1} последовательного устройства.
+
+      \vspace{0.7em}
+      Устройство выполняет \textbf{1} операцию за \textbf{5 тактов}.
+
+      \vspace{0.7em}
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \vspace{0.7em}
+      Время выполнения данной операции: \textbf{\color{red!70!black}500 тактов}.
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.80, every node/.style={transform shape}]
+          % Cycle 0
+          \node[anchor=east, font=\scriptsize] at (0, 0) {$\dots\,a_4\,a_3\,a_2\,a_1$};
+          \node[anchor=east, font=\scriptsize] at (0, -0.32) {$\dots\,b_4\,b_3\,b_2\,b_1$};
+          \draw[thinarrow] (0.05, 0) -- (0.55, 0);
+          \draw[thinarrow] (0.05, -0.32) -- (0.55, -0.32);
+          \draw[plainbox] (0.55, -0.45) rectangle (1.95, 0.13);
+          \node[font=\footnotesize] at (1.25, -0.16) {$+$};
+          \draw[thinarrow] (1.95, -0.16) -- (2.45, -0.16);
+          \node[anchor=west, font=\scriptsize] at (4.0, -0.16) {0-й такт};
+
+          % Cycles 1..5
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.15, -3.55) rectangle (5.65, -0.68);
+          \foreach \t/\y in {1/-1.05, 2/-1.60, 3/-2.15, 4/-2.70, 5/-3.25} {
+            \node[anchor=east, font=\scriptsize] at (0, \y+0.14) {$\dots\,a_5\,a_4\,a_3\,a_2$};
+            \node[anchor=east, font=\scriptsize] at (0, \y-0.14) {$\dots\,b_5\,b_4\,b_3\,b_2$};
+            \draw[thinarrow] (0.05, \y+0.14) -- (0.55, \y+0.14);
+            \draw[thinarrow] (0.05, \y-0.14) -- (0.55, \y-0.14);
+            \draw[plainbox] (0.55, \y-0.25) rectangle (1.95, \y+0.25);
+            \node[font=\scriptsize] at (1.25, \y) {$a_1+b_1$};
+            \draw[thinarrow] (1.95, \y) -- (2.45, \y);
+            \node[anchor=west, font=\scriptsize] at (4.0, \y) {\t-й такт};
+          }
+
+          % Cycles 6..10
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.15, -5.75) rectangle (5.65, -3.72);
+          \foreach \t/\y in {6/-4.05, 7/-4.60} {
+            \node[anchor=east, font=\scriptsize] at (0, \y+0.14) {$\dots\,a_6\,a_5\,a_4\,a_3$};
+            \node[anchor=east, font=\scriptsize] at (0, \y-0.14) {$\dots\,b_6\,b_5\,b_4\,b_3$};
+            \draw[thinarrow] (0.05, \y+0.14) -- (0.55, \y+0.14);
+            \draw[thinarrow] (0.05, \y-0.14) -- (0.55, \y-0.14);
+            \draw[plainbox] (0.55, \y-0.25) rectangle (1.95, \y+0.25);
+            \node[font=\scriptsize] at (1.25, \y) {$a_2+b_2$};
+            \draw[thinarrow] (1.95, \y) -- (2.45, \y);
+            \node[anchor=west, font=\scriptsize] at (2.55, \y) {$c_1$};
+            \node[anchor=west, font=\scriptsize] at (4.0, \y) {\t-й такт};
+          }
+          \node[font=\scriptsize] at (2.9, -4.98) {$\dots$};
+          \node[anchor=east, font=\scriptsize] at (0, -5.36+0.14) {$\dots\,a_6\,a_5\,a_4\,a_3$};
+          \node[anchor=east, font=\scriptsize] at (0, -5.36-0.14) {$\dots\,b_6\,b_5\,b_4\,b_3$};
+          \draw[thinarrow] (0.05, -5.36+0.14) -- (0.55, -5.36+0.14);
+          \draw[thinarrow] (0.05, -5.36-0.14) -- (0.55, -5.36-0.14);
+          \draw[plainbox] (0.55, -5.36-0.25) rectangle (1.95, -5.36+0.25);
+          \node[font=\scriptsize] at (1.25, -5.36) {$a_2+b_2$};
+          \draw[thinarrow] (1.95, -5.36) -- (2.45, -5.36);
+          \node[anchor=west, font=\scriptsize] at (2.55, -5.36) {$c_1$};
+          \node[anchor=west, font=\scriptsize] at (4.0, -5.36) {10-й такт};
+
+          % Cycle 11
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.15, -6.75) rectangle (5.65, -5.92);
+          \node[anchor=east, font=\scriptsize] at (0, -6.28+0.14) {$\dots\,a_7\,a_6\,a_5\,a_4$};
+          \node[anchor=east, font=\scriptsize] at (0, -6.28-0.14) {$\dots\,b_7\,b_6\,b_5\,b_4$};
+          \draw[thinarrow] (0.05, -6.28+0.14) -- (0.55, -6.28+0.14);
+          \draw[thinarrow] (0.05, -6.28-0.14) -- (0.55, -6.28-0.14);
+          \draw[plainbox] (0.55, -6.28-0.25) rectangle (1.95, -6.28+0.25);
+          \node[font=\scriptsize] at (1.25, -6.28) {$a_3+b_3$};
+          \draw[thinarrow] (1.95, -6.28) -- (2.45, -6.28);
+          \node[anchor=west, font=\scriptsize] at (2.55, -6.28) {$c_2\,c_1$};
+          \node[anchor=west, font=\scriptsize] at (4.0, -6.28) {11-й такт};
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 14
+\begin{frame}{Параллельная обработка данных}
+  \begin{columns}[T]
+    \begin{column}{0.36\textwidth}
+      \small
+      Суммирование векторов $C = A + B$ с помощью \textbf{2} одинаковых последовательных устройств.
+
+      \vspace{0.6em}
+      Каждое устройство выполняет по \textbf{1} операции за \textbf{5 тактов}.
+
+      \vspace{0.6em}
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \vspace{0.6em}
+      Время выполнения данной операции: \textbf{\color{red!70!black}250 тактов} (ускорение $S_2 = 2$).
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.78, every node/.style={transform shape}]
+          % Cycle 0
+          \node[anchor=east, font=\scriptsize] at (0, 0) {$\dots\,a_4\,a_3\,a_2\,a_1$};
+          \node[anchor=east, font=\scriptsize] at (0, -0.32) {$\dots\,b_4\,b_3\,b_2\,b_1$};
+          \draw[thinarrow] (0.05, 0) -- (0.50, 0);
+          \draw[thinarrow] (0.05, -0.32) -- (0.50, -0.32);
+          \draw[plainbox] (0.50, -0.44) rectangle (1.65, 0.12);
+          \draw[plainbox] (1.75, -0.44) rectangle (2.90, 0.12);
+          \node[font=\footnotesize] at (1.075, -0.16) {$+$};
+          \node[font=\footnotesize] at (2.325, -0.16) {$+$};
+          \draw[thinarrow] (2.90, -0.16) -- (3.35, -0.16);
+          \node[anchor=west, font=\scriptsize] at (5.05, -0.16) {0-й такт};
+
+          % Cycles 1..5
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.25, -3.55) rectangle (6.65, -0.68);
+          \foreach \t/\y in {1/-1.05, 2/-1.60, 3/-2.15, 4/-2.70, 5/-3.25} {
+            \node[anchor=east, font=\scriptsize] at (0, \y+0.14) {$\dots\,a_6\,a_5\,a_4\,a_3$};
+            \node[anchor=east, font=\scriptsize] at (0, \y-0.14) {$\dots\,b_6\,b_5\,b_4\,b_3$};
+            \draw[thinarrow] (0.05, \y+0.14) -- (0.50, \y+0.14);
+            \draw[thinarrow] (0.05, \y-0.14) -- (0.50, \y-0.14);
+            \draw[plainbox] (0.50, \y-0.25) rectangle (1.65, \y+0.25);
+            \draw[plainbox] (1.75, \y-0.25) rectangle (2.90, \y+0.25);
+            \node[font=\scriptsize] at (1.075, \y) {$a_2+b_2$};
+            \node[font=\scriptsize] at (2.325, \y) {$a_1+b_1$};
+            \draw[thinarrow] (2.90, \y) -- (3.35, \y);
+            \node[anchor=west, font=\scriptsize] at (5.05, \y) {\t-й такт};
+          }
+
+          % Cycles 6..10
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.25, -5.75) rectangle (6.65, -3.72);
+          \foreach \t/\y in {6/-4.05, 7/-4.60} {
+            \node[anchor=east, font=\scriptsize] at (0, \y+0.14) {$\dots\,a_8\,a_7\,a_6\,a_5$};
+            \node[anchor=east, font=\scriptsize] at (0, \y-0.14) {$\dots\,b_8\,b_7\,b_6\,b_5$};
+            \draw[thinarrow] (0.05, \y+0.14) -- (0.50, \y+0.14);
+            \draw[thinarrow] (0.05, \y-0.14) -- (0.50, \y-0.14);
+            \draw[plainbox] (0.50, \y-0.25) rectangle (1.65, \y+0.25);
+            \draw[plainbox] (1.75, \y-0.25) rectangle (2.90, \y+0.25);
+            \node[font=\scriptsize] at (1.075, \y) {$a_4+b_4$};
+            \node[font=\scriptsize] at (2.325, \y) {$a_3+b_3$};
+            \draw[thinarrow] (2.90, \y) -- (3.35, \y);
+            \node[anchor=west, font=\scriptsize] at (3.42, \y) {$c_2\,c_1$};
+            \node[anchor=west, font=\scriptsize] at (5.05, \y) {\t-й такт};
+          }
+          \node[font=\scriptsize] at (3.75, -4.98) {$\dots$};
+          \node[anchor=east, font=\scriptsize] at (0, -5.36+0.14) {$\dots\,a_8\,a_7\,a_6\,a_5$};
+          \node[anchor=east, font=\scriptsize] at (0, -5.36-0.14) {$\dots\,b_8\,b_7\,b_6\,b_5$};
+          \draw[thinarrow] (0.05, -5.36+0.14) -- (0.50, -5.36+0.14);
+          \draw[thinarrow] (0.05, -5.36-0.14) -- (0.50, -5.36-0.14);
+          \draw[plainbox] (0.50, -5.36-0.25) rectangle (1.65, -5.36+0.25);
+          \draw[plainbox] (1.75, -5.36-0.25) rectangle (2.90, -5.36+0.25);
+          \node[font=\scriptsize] at (1.075, -5.36) {$a_4+b_4$};
+          \node[font=\scriptsize] at (2.325, -5.36) {$a_3+b_3$};
+          \draw[thinarrow] (2.90, -5.36) -- (3.35, -5.36);
+          \node[anchor=west, font=\scriptsize] at (3.42, -5.36) {$c_2\,c_1$};
+          \node[anchor=west, font=\scriptsize] at (5.05, -5.36) {10-й такт};
+
+          % Cycle 11
+          \draw[dashed, rounded corners=4pt, draw=black!65] (-2.25, -6.75) rectangle (6.65, -5.92);
+          \node[anchor=east, font=\scriptsize] at (0, -6.28+0.14) {$\dots\,a_{10}\,a_9\,a_8\,a_7$};
+          \node[anchor=east, font=\scriptsize] at (0, -6.28-0.14) {$\dots\,b_{10}\,b_9\,b_8\,b_7$};
+          \draw[thinarrow] (0.05, -6.28+0.14) -- (0.50, -6.28+0.14);
+          \draw[thinarrow] (0.05, -6.28-0.14) -- (0.50, -6.28-0.14);
+          \draw[plainbox] (0.50, -6.28-0.25) rectangle (1.65, -6.28+0.25);
+          \draw[plainbox] (1.75, -6.28-0.25) rectangle (2.90, -6.28+0.25);
+          \node[font=\scriptsize] at (1.075, -6.28) {$a_6+b_6$};
+          \node[font=\scriptsize] at (2.325, -6.28) {$a_5+b_5$};
+          \draw[thinarrow] (2.90, -6.28) -- (3.35, -6.28);
+          \node[anchor=west, font=\scriptsize] at (3.42, -6.28) {$c_4\,c_3\,c_2\,c_1$};
+          \node[anchor=west, font=\scriptsize] at (5.05, -6.28) {11-й такт};
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 15
+\begin{frame}{Конвейерная обработка данных}
+  \begin{columns}[T]
+    \begin{column}{0.34\textwidth}
+      \small
+      Суммирование векторов $C = A + B$ с помощью конвейерного устройства.
+
+      \vspace{0.55em}
+      Конвейер состоит из \textbf{5 ступеней}. Каждая срабатывает за \textbf{1 такт}.
+
+      \vspace{0.55em}
+      Векторы $A$ и $B$ содержат по 100 элементов.
+
+      \vspace{0.55em}
+      Время выполнения: \textbf{\color{red!70!black}104 такта} ($n + k - 1 = 100 + 5 - 1$, ускорение $\approx 4{,}81$).
+    \end{column}
+    \begin{column}{0.64\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.77, every node/.style={transform shape}]
+          \foreach \t/\inpA/\inpB/\sA/\sB/\sC/\sD/\sE/\outp in {
+            0/{a_4\,a_3\,a_2\,a_1}/{b_4\,b_3\,b_2\,b_1}/{}/{}/{}/{}/{}/{},
+            1/{a_5\,a_4\,a_3\,a_2}/{b_5\,b_4\,b_3\,b_2}/{a_1 b_1}/{}/{}/{}/{}/{},
+            2/{a_6\,a_5\,a_4\,a_3}/{b_6\,b_5\,b_4\,b_3}/{a_2 b_2}/{a_1 b_1}/{}/{}/{}/{},
+            3/{a_7\,a_6\,a_5\,a_4}/{b_7\,b_6\,b_5\,b_4}/{a_3 b_3}/{a_2 b_2}/{a_1 b_1}/{}/{}/{},
+            4/{a_8\,a_7\,a_6\,a_5}/{b_8\,b_7\,b_6\,b_5}/{a_4 b_4}/{a_3 b_3}/{a_2 b_2}/{a_1 b_1}/{}/{},
+            5/{a_9\,a_8\,a_7\,a_6}/{b_9\,b_8\,b_7\,b_6}/{a_5 b_5}/{a_4 b_4}/{a_3 b_3}/{a_2 b_2}/{a_1 b_1}/{},
+            6/{a_{10}\,a_9\,a_8\,a_7}/{b_{10}\,b_9\,b_8\,b_7}/{a_6 b_6}/{a_5 b_5}/{a_4 b_4}/{a_3 b_3}/{a_2 b_2}/{c_1},
+            7/{a_{11}\,a_{10}\,a_9\,a_8}/{b_{11}\,b_{10}\,b_9\,b_8}/{a_7 b_7}/{a_6 b_6}/{a_5 b_5}/{a_4 b_4}/{a_3 b_3}/{c_2\,c_1},
+            8/{a_{12}\,a_{11}\,a_{10}\,a_9}/{b_{12}\,b_{11}\,b_{10}\,b_9}/{a_8 b_8}/{a_7 b_7}/{a_6 b_6}/{a_5 b_5}/{a_4 b_4}/{c_3\,c_2\,c_1}
+          } {
+            \pgfmathsetmacro{\y}{-\t*0.72}
+            \node[anchor=east, font=\scriptsize] at (0, \y+0.13) {$\dots\,\inpA$};
+            \node[anchor=east, font=\scriptsize] at (0, \y-0.13) {$\dots\,\inpB$};
+            \draw[thinarrow] (0.04, \y+0.13) -- (0.45, \y+0.13);
+            \draw[thinarrow] (0.04, \y-0.13) -- (0.45, \y-0.13);
+            \draw[plainbox] (0.45, \y-0.24) rectangle (1.30, \y+0.24);
+            \draw[plainbox] (1.30, \y-0.24) rectangle (2.15, \y+0.24);
+            \draw[plainbox] (2.15, \y-0.24) rectangle (3.00, \y+0.24);
+            \draw[plainbox] (3.00, \y-0.24) rectangle (3.85, \y+0.24);
+            \draw[plainbox] (3.85, \y-0.24) rectangle (4.70, \y+0.24);
+            \node[font=\scriptsize] at (0.875, \y) {$\sA$};
+            \node[font=\scriptsize] at (1.725, \y) {$\sB$};
+            \node[font=\scriptsize] at (2.575, \y) {$\sC$};
+            \node[font=\scriptsize] at (3.425, \y) {$\sD$};
+            \node[font=\scriptsize] at (4.275, \y) {$\sE$};
+            \draw[thinarrow] (4.70, \y) -- (5.12, \y);
+            \node[anchor=west, font=\scriptsize] at (5.18, \y) {$\outp$};
+            \node[anchor=west, font=\scriptsize] at (6.50, \y) {\t-й такт};
+          }
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 16
+\begin{frame}{Классификация архитектур по параллельной обработке данных}
+  В 1966 году М.\,Флинном (Michael J.\ Flynn) был предложен подход к классификации архитектур вычислительных систем, основанный на понятии \textit{потока} --- последовательности элементов, команд или данных, обрабатываемых процессором.
+
+  \vspace{0.7em}
+  По числу потоков инструкций и потоков данных выделяют четыре архитектурных класса:
+  \vspace{0.4em}
+  \begin{itemize}
+    \item \textbf{SISD} = Single Instruction Single Data
+    \item \textbf{MISD} = Multiple Instruction Single Data
+    \item \textbf{SIMD} = Single Instruction Multiple Data
+    \item \textbf{MIMD} = Multiple Instruction Multiple Data
+  \end{itemize}
+\end{frame}
+
+% source-page: 17
+\begin{frame}{SISD}
+  \begin{columns}[T]
+    \begin{column}{0.27\textwidth}
+      \begin{center}
+        \begin{tikzpicture}
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (cu) at (0, 3.4) {Устройство\\управления};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (pr) at (0, 1.7) {Процессор};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (ds) at (0, 0.0) {Поток\\данных};
+          \draw[dblarrow] (cu.south) -- (pr.north);
+          \draw[dblarrow] (pr.south) -- (ds.north);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.70\textwidth}
+      \small
+      \textbf{SISD} (\textit{single instruction stream / single data stream}) --- одиночный поток команд и одиночный поток данных.
+
+      \vspace{0.35em}
+      \footnotesize
+      \begin{itemize}
+        \setlength{\itemsep}{2pt}
+        \item К этому классу относятся последовательные компьютерные системы с одним центральным процессором, способным обрабатывать только один поток последовательно исполняемых инструкций.
+        \item Для увеличения скорости обработки команд и арифметических операций может применяться конвейерная обработка.
+        \item В векторных системах векторный поток данных рассматривается как поток одиночных неделимых векторов.
+        \item Исторические примеры: большинство рабочих станций Compaq, Hewlett-Packard и Sun Microsystems.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 18
+\begin{frame}{SIMD}
+  \begin{columns}[T]
+    \begin{column}{0.27\textwidth}
+      \begin{center}
+        \begin{tikzpicture}
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (cu) at (0, 3.4) {Устройство\\управления};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (pr) at (0, 1.7) {Процессор};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (ds) at (0, 0.0) {Поток\\данных};
+          \draw[dblarrow] (cu.south) -- (pr.north);
+          \draw[dblarrow] (-0.95, 1.225) -- (-0.95, 0.475);
+          \draw[dblarrow] (-0.30, 1.225) -- (-0.30, 0.475);
+          \node[font=\bfseries] at (0.35, 0.85) {$\dots$};
+          \draw[dblarrow] (0.95, 1.225) -- (0.95, 0.475);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.70\textwidth}
+      \textbf{SIMD} (\textit{single instruction stream / multiple data stream}) --- одиночный поток команд и множественный поток данных.
+
+      \vspace{0.7em}
+      Эти системы обычно имеют большое количество вычислительных элементов, которые могут выполнять одну и ту же инструкцию относительно разных данных в жёсткой конфигурации.
+
+      \vspace{0.8em}
+      \begin{block}{Примеры}
+        \small
+        Векторные блоки современных CPU (SSE/AVX --- одна инструкция обрабатывает сразу вектор из 4--8 чисел) и графические процессоры (модель SIMT).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 19
+\begin{frame}{MISD}
+  \begin{columns}[T]
+    \begin{column}{0.27\textwidth}
+      \begin{center}
+        \begin{tikzpicture}
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (cu) at (0, 3.4) {Устройство\\управления};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (pr) at (0, 1.7) {Процессор};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (ds) at (0, 0.0) {Поток\\данных};
+          \draw[dblarrow] (-0.95, 2.925) -- (-0.95, 2.175);
+          \draw[dblarrow] (-0.30, 2.925) -- (-0.30, 2.175);
+          \node[font=\bfseries] at (0.35, 2.55) {$\dots$};
+          \draw[dblarrow] (0.95, 2.925) -- (0.95, 2.175);
+          \draw[dblarrow] (pr.south) -- (ds.north);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.70\textwidth}
+      \textbf{MISD} (\textit{multiple instruction stream / single data stream}) --- множественный поток команд и одиночный поток данных.
+
+      \vspace{0.7em}
+      Теоретически в этом типе машин множество инструкций должно выполняться над единственным потоком данных. До сих пор ни одной реальной массовой вычислительной машины, попадающей в данный класс, создано не было.
+
+      \vspace{0.8em}
+      \begin{block}{Близкий аналог}
+        \small
+        Системы управления с тройным резервированием (несколько независимых программ обрабатывают один поток показаний датчиков и голосуют за результат).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 20
+\begin{frame}{MIMD}
+  \begin{columns}[T]
+    \begin{column}{0.27\textwidth}
+      \begin{center}
+        \begin{tikzpicture}
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (cu) at (0, 3.4) {Устройство\\управления};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (pr) at (0, 1.7) {Процессор};
+          \node[archbox, minimum width=2.8cm, minimum height=0.95cm] (ds) at (0, 0.0) {Поток\\данных};
+          \draw[dblarrow] (-0.95, 2.925) -- (-0.95, 2.175);
+          \draw[dblarrow] (-0.30, 2.925) -- (-0.30, 2.175);
+          \node[font=\bfseries] at (0.35, 2.55) {$\dots$};
+          \draw[dblarrow] (0.95, 2.925) -- (0.95, 2.175);
+          \draw[dblarrow] (-0.95, 1.225) -- (-0.95, 0.475);
+          \draw[dblarrow] (-0.30, 1.225) -- (-0.30, 0.475);
+          \node[font=\bfseries] at (0.35, 0.85) {$\dots$};
+          \draw[dblarrow] (0.95, 1.225) -- (0.95, 0.475);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.70\textwidth}
+      \textbf{MIMD} (\textit{multiple instruction stream / multiple data stream}) --- множественный поток команд и множественный поток данных.
+
+      \vspace{0.7em}
+      Эти машины параллельно выполняют несколько потоков инструкций над различными потоками данных. В отличие от набора независимых SISD-машин, команды и данные связаны, потому что представляют различные части одной и той же задачи.
+
+      \vspace{0.7em}
+      \begin{block}{SPMD на базе MIMD}
+        \small
+        В MPI-программах все процессы запускают один бинарный файл (\textit{SPMD}), но ветвятся по своему номеру (\texttt{rank}), образуя независимые потоки команд класса MIMD.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 21
+\begin{frame}{Классификация Флинна (сводная схема)}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.88, every node/.style={transform shape}]
+      % SISD (top-left)
+      \begin{scope}[shift={(0, 3.2)}]
+        \draw[rounded corners=3pt, draw=black!50] (-0.2, -0.2) rectangle (5.6, 2.65);
+        \node[graybox, minimum width=1.45cm, minimum height=0.85cm] (cu) at (1.55, 2.05) {УУ};
+        \node[anchor=west, font=\bfseries] at (3.6, 2.05) {SISD};
+        \draw[plainbox, fill=white] (0.0, 0.0) rectangle (3.3, 1.15);
+        \node[font=\small] at (0.45, 0.80) {ПР};
+        \node[graybox, minimum width=1.65cm, minimum height=1.15cm] (ds) at (4.55, 0.575) {ПД};
+        \draw[<->, >=Latex, line width=0.65pt] (1.55, 1.62) -- (1.55, 0.575);
+        \fill (1.55, 0.575) circle (1.6pt);
+        \draw[<->, >=Latex, line width=0.65pt] (1.55, 0.575) -- (3.725, 0.575);
+      \end{scope}
+
+      % SIMD (top-right)
+      \begin{scope}[shift={(6.4, 3.2)}]
+        \draw[rounded corners=3pt, draw=black!50] (-0.2, -0.2) rectangle (5.6, 2.65);
+        \node[graybox, minimum width=1.45cm, minimum height=0.85cm] (cu) at (1.55, 2.05) {УУ};
+        \node[anchor=west, font=\bfseries] at (3.6, 2.05) {SIMD};
+        \draw[plainbox, fill=white] (0.0, 0.0) rectangle (3.3, 1.15);
+        \node[font=\small] at (0.45, 0.80) {ПР};
+        \node[graybox, minimum width=1.65cm, minimum height=1.15cm] (ds) at (4.55, 0.575) {ПД};
+        \draw[<->, >=Latex, line width=0.65pt] (1.55, 1.62) -- (1.55, 0.22);
+        \foreach \y in {0.92, 0.65, 0.22} {
+          \fill (1.55, \y) circle (1.5pt);
+          \draw[<->, >=Latex, line width=0.6pt] (1.55, \y) -- (3.725, \y);
+        }
+        \node[font=\scriptsize] at (3.50, 0.44) {$\vdots$};
+      \end{scope}
+
+      % MISD (bottom-left)
+      \begin{scope}[shift={(0, 0)}]
+        \draw[rounded corners=3pt, draw=black!50] (-0.2, -0.2) rectangle (5.6, 2.65);
+        \node[graybox, minimum width=1.45cm, minimum height=0.85cm] (cu) at (1.55, 2.05) {УУ};
+        \node[anchor=west, font=\bfseries] at (3.6, 2.05) {MISD};
+        \draw[plainbox, fill=white] (0.0, 0.0) rectangle (3.3, 1.15);
+        \node[font=\small] at (0.45, 0.80) {ПР};
+        \node[graybox, minimum width=1.65cm, minimum height=1.15cm] (ds) at (4.55, 0.575) {ПД};
+        \foreach \x in {1.05, 1.38, 1.98} {
+          \draw[<->, >=Latex, line width=0.6pt] (\x, 1.62) -- (\x, 0.575);
+          \fill (\x, 0.575) circle (1.5pt);
+        }
+        \node[font=\scriptsize] at (1.68, 1.40) {$\dots$};
+        \draw[<->, >=Latex, line width=0.65pt] (1.05, 0.575) -- (3.725, 0.575);
+      \end{scope}
+
+      % MIMD (bottom-right)
+      \begin{scope}[shift={(6.4, 0)}]
+        \draw[rounded corners=3pt, draw=black!50] (-0.2, -0.2) rectangle (5.6, 2.65);
+        \node[graybox, minimum width=1.45cm, minimum height=0.85cm] (cu) at (1.55, 2.05) {УУ};
+        \node[anchor=west, font=\bfseries] at (3.6, 2.05) {MIMD};
+        \draw[plainbox, fill=white] (0.0, 0.0) rectangle (3.3, 1.15);
+        \node[font=\small] at (0.45, 0.80) {ПР};
+        \node[graybox, minimum width=1.65cm, minimum height=1.15cm] (ds) at (4.55, 0.575) {ПД};
+        \draw[<->, >=Latex, line width=0.6pt] (1.05, 1.62) -- (1.05, 0.22);
+        \draw[<->, >=Latex, line width=0.6pt] (1.38, 1.62) -- (1.38, 0.65);
+        \draw[<->, >=Latex, line width=0.6pt] (1.98, 1.62) -- (1.98, 0.92);
+        \node[font=\scriptsize] at (1.68, 1.40) {$\dots$};
+        \foreach \x/\y in {1.05/0.22, 1.38/0.65, 1.98/0.92} {
+          \fill (\x, \y) circle (1.5pt);
+          \draw[<->, >=Latex, line width=0.6pt] (\x, \y) -- (3.725, \y);
+        }
+        \node[font=\scriptsize] at (3.50, 0.44) {$\vdots$};
+      \end{scope}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small УУ --- устройство управления,\quad ПР --- процессор,\quad ПД --- поток данных.
+\end{frame}
+
+% source-page: 22
+\begin{frame}{Классификация Хокни}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.90, every node/.style={transform shape}]
+      \node[plainbox, minimum width=3.2cm, minimum height=0.85cm, font=\large] (mimd) at (0, 3.3) {MIMD};
+
+      \node[plainbox, minimum width=3.1cm, minimum height=0.65cm] (sw) at (-3.8, 2.05) {переключаемые};
+      \node[plainbox, minimum width=3.1cm, minimum height=0.65cm] (pipe) at (0.0, 2.05) {конвейерные};
+      \node[plainbox, minimum width=3.1cm, minimum height=0.65cm] (net) at (3.8, 2.05) {сети};
+
+      \draw[line width=0.65pt] (mimd.south) -- (0, 2.65);
+      \draw[line width=0.65pt] (-3.8, 2.65) -- (3.8, 2.65);
+      \draw[line width=0.65pt] (-3.8, 2.65) -- (sw.north);
+      \draw[line width=0.65pt] (0, 2.65) -- (pipe.north);
+      \draw[line width=0.65pt] (3.8, 2.65) -- (net.north);
+
+      % Switched subtree
+      \node[plainbox, minimum width=2.85cm, minimum height=0.65cm, font=\footnotesize] (sh) at (-3.45, 0.95) {с общей памятью};
+      \node[plainbox, minimum width=2.85cm, minimum height=0.65cm, font=\footnotesize] (dist) at (-3.45, -0.05) {с распределённой\\памятью};
+      \draw[line width=0.65pt] (-5.15, 1.725) |- (sh.west);
+      \draw[line width=0.65pt] (-5.15, 1.725) |- (dist.west);
+
+      % Network subtree
+      \node[plainbox, minimum width=2.95cm, minimum height=0.65cm, font=\footnotesize] (mesh) at (4.15, 0.95) {регулярные\\решётки};
+      \node[plainbox, minimum width=2.95cm, minimum height=0.65cm, font=\footnotesize] (hc) at (4.15, 0.05) {гиперкубы};
+      \node[plainbox, minimum width=2.95cm, minimum height=0.65cm, font=\footnotesize] (hier) at (4.15, -0.85) {иерархические\\структуры};
+      \node[plainbox, minimum width=2.95cm, minimum height=0.65cm, font=\footnotesize] (reconf) at (4.15, -1.75) {изменяющие\\конфигурацию};
+      \draw[line width=0.65pt] (2.42, 1.725) |- (mesh.west);
+      \draw[line width=0.65pt] (2.42, 1.725) |- (hc.west);
+      \draw[line width=0.65pt] (2.42, 1.725) |- (hier.west);
+      \draw[line width=0.65pt] (2.42, 1.725) |- (reconf.west);
+    \end{tikzpicture}
+  \end{center}
+  \small Классификация Р.\,Хокни детализирует класс MIMD по способу соединения процессоров, от которого зависит стоимость обменов данными.
+\end{frame}
+
+% source-page: 23
+\begin{frame}{Классификация по организации памяти}
+  \begin{itemize}
+    \item \textbf{SMP} (\textit{symmetrical multiprocessing}) --- система с общей памятью.
+    \vspace{0.5em}
+    \item \textbf{MPP} (\textit{massive parallel processing}) --- система с распределённой памятью.
+    \vspace{0.5em}
+    \item \textbf{NUMA} (\textit{non-uniform memory access}) --- система с неоднородным доступом к памяти.
+    \vspace{0.5em}
+    \item \textbf{Кластеры} --- связанный набор полноценных компьютеров, используемый в качестве единого ресурса.
+  \end{itemize}
+\end{frame}
+
+% source-page: 24
+\begin{frame}{MPP-архитектура}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+          \foreach \k/\y in {1/2.4, 2/1.25} {
+            \node[archbox, minimum width=2.25cm, minimum height=0.85cm, font=\footnotesize] (m\k) at (0, \y) {Оперативная\\память};
+            \node[archbox, minimum width=2.25cm, minimum height=0.85cm, font=\footnotesize] (p\k) at (3.15, \y) {Процессор};
+            \draw[dblarrow] (m\k.east) -- (p\k.west);
+            \draw[dblarrow] (p\k.east) -- (4.85, \y);
+          }
+          \node[font=\bfseries] at (1.6, 0.55) {$\dots$};
+          \node[archbox, minimum width=2.25cm, minimum height=0.85cm, font=\footnotesize] (m3) at (0, -0.15) {Оперативная\\память};
+          \node[archbox, minimum width=2.25cm, minimum height=0.85cm, font=\footnotesize] (p3) at (3.15, -0.15) {Процессор};
+          \draw[dblarrow] (m3.east) -- (p3.west);
+          \draw[dblarrow] (p3.east) -- (4.85, -0.15);
+
+          \node[archbox, minimum width=0.68cm, minimum height=3.6cm, font=\scriptsize] (bus) at (5.20, 1.125) {С\\Е\\Т\\Ь};
+        \end{tikzpicture}
+      \end{center}
+      \footnotesize * В оригинале слайда вертикальный блок условно подписан «ОБЩАЯ ШИНА»; реальные MPP-системы используют соединительную сеть.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \footnotesize
+      \textbf{MPP} (\textit{massive parallel processing}) --- система с распределённой памятью.
+
+      \vspace{0.3em}
+      Особенность MPP-архитектуры --- память физически разделена.
+
+      \vspace{0.35em}
+      \textbf{Достоинства:}
+      \begin{itemize}
+        \setlength{\itemsep}{1pt}
+        \item хорошая масштабируемость системы.
+      \end{itemize}
+
+      \vspace{0.25em}
+      \textbf{Недостатки:}
+      \begin{itemize}
+        \setlength{\itemsep}{1pt}
+        \item отсутствие общей памяти заметно снижает скорость межпроцессорного обмена;
+        \item процессор использует ограниченный объём локального банка памяти;
+        \item сложность разработки ПО.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 25
+\begin{frame}{SMP-архитектура}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+          \node[archbox, minimum width=2.4cm, minimum height=2.2cm, font=\footnotesize] (shm) at (0, 1.15) {Общая\\(разделяемая)\\оперативная\\память};
+          \node[archbox, minimum width=0.68cm, minimum height=3.45cm, font=\scriptsize] (bus) at (2.15, 1.15) {О\\[-1pt]Б\\[-1pt]Щ\\[-1pt]А\\[-1pt]Я\\[3pt]Ш\\[-1pt]И\\[-1pt]Н\\[-1pt]А};
+          \draw[dblarrow] (shm.east) -- (bus.west);
+
+          \node[archbox, minimum width=2.25cm, minimum height=0.80cm, font=\footnotesize] (p1) at (4.20, 2.30) {Процессор};
+          \node[archbox, minimum width=2.25cm, minimum height=0.80cm, font=\footnotesize] (p2) at (4.20, 1.25) {Процессор};
+          \node[font=\bfseries] at (4.20, 0.58) {$\dots$};
+          \node[archbox, minimum width=2.25cm, minimum height=0.80cm, font=\footnotesize] (p3) at (4.20, -0.08) {Процессор};
+
+          \draw[dblarrow] (bus.east |- p1.west) -- (p1.west);
+          \draw[dblarrow] (bus.east |- p2.west) -- (p2.west);
+          \draw[dblarrow] (bus.east |- p3.west) -- (p3.west);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \footnotesize
+      \textbf{SMP} (\textit{symmetric multiprocessing}) --- симметричная многопроцессорная архитектура.
+
+      \vspace{0.3em}
+      Особенность --- общая физическая память, разделяемая всеми процессорами.
+
+      \vspace{0.35em}
+      \textbf{Достоинства:}
+      \begin{itemize}
+        \setlength{\itemsep}{1pt}
+        \item простота и универсальность для программирования;
+        \item простота эксплуатации.
+      \end{itemize}
+
+      \vspace{0.25em}
+      \textbf{Недостатки:}
+      \begin{itemize}
+        \setlength{\itemsep}{1pt}
+        \item плохо масштабируются (конкуренция за общую шину и контроллер памяти; необходима синхронизация доступа).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 26
+\begin{frame}{NUMA}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.80, every node/.style={transform shape}]
+          \node[archbox, minimum width=7.6cm, minimum height=0.60cm, font=\footnotesize] (net) at (0, 2.4) {Коммуникационная сеть};
+
+          \foreach \sx/\tag in {-1.9/a, 1.9/b} {
+            \node[archbox, minimum width=1.45cm, minimum height=0.58cm, font=\footnotesize] (mem\tag) at (\sx, 0.45) {Память};
+            \node[archbox, circle, minimum size=0.62cm, font=\footnotesize] (p1\tag) at (\sx-1.15, 1.05) {P};
+            \node[archbox, circle, minimum size=0.62cm, font=\footnotesize] (p2\tag) at (\sx-1.15, -0.15) {P};
+            \node[archbox, circle, minimum size=0.62cm, font=\footnotesize] (p3\tag) at (\sx+1.15, 1.05) {P};
+            \node[archbox, circle, minimum size=0.62cm, font=\footnotesize] (p4\tag) at (\sx+1.15, -0.15) {P};
+
+            \draw[line width=0.8pt] (p1\tag.south) -- (p2\tag.north);
+            \draw[line width=0.8pt] (p3\tag.south) -- (p4\tag.north);
+            \draw[line width=0.8pt] (\sx-1.15, 0.45) -- (mem\tag.west);
+            \draw[line width=0.8pt] (mem\tag.east) -- (\sx+1.15, 0.45);
+            \draw[dblarrow] (net.south -| mem\tag.north) -- (mem\tag.north);
+          }
+        \end{tikzpicture}
+      \end{center}
+      \vspace{0.2em}
+      \footnotesize Локальный доступ быстрее удалённого; на Linux действует политика \textit{first-touch} (страница памяти размещается на узле первого обращения).
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \textbf{NUMA} --- \textit{Non-Uniform Memory Access}, неоднородный доступ к памяти.\footnote{В оригинале слайда опечатка: \textit{Non Unified Memory Access}.}
+
+      \vspace{0.5em}
+      Особенность архитектуры --- каждый процессор имеет локальную память, но имеет доступ и к памяти других процессоров.
+
+      \vspace{0.6em}
+      \textbf{Достоинства:}
+      \begin{itemize}
+        \item совмещает достоинства систем с общей памятью с относительной дешевизной систем с раздельной памятью.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 27
+\begin{frame}{Кластеры}
+  Кластер представляет собой два или более компьютеров (часто называемых узлами), объединённых при помощи сетевых технологий на базе шинной архитектуры или коммутатора и предстающих перед пользователями в качестве единого информационно-вычислительного ресурса.
+
+  \vspace{0.8em}
+  Как правило, кластеры собираются на базе стандартных комплектующих элементов.
+
+  \vspace{0.8em}
+  \begin{block}{Типовая организация рабочего кластера}
+    \small
+    Входной (управляющий) узел для подготовки задач, вычислительные узлы для расчётов, общее сетевое хранилище и планировщик заданий (Slurm, PBS и др.).
+  \end{block}
+\end{frame}
+
+% source-page: 28
+\begin{frame}{Гибридные системы}
+  Система с гетерогенной аппаратной вычислительной структурой, например \textbf{CPU + GPU}.
+
+  \vspace{0.8em}
+  \textbf{Вычисления на ускорителях и сопроцессорах:}
+  \begin{itemize}
+    \item \textbf{GPGPU} (\textit{General-purpose computing for graphics processing units}):
+    \begin{itemize}
+      \item NVIDIA
+      \item AMD
+    \end{itemize}
+    \item \textbf{Intel Xeon Phi / Intel MIC} --- \textit{Many Integrated Core architecture} (историческая линейка сопроцессоров, снятая с производства).
+  \end{itemize}
+  \vspace{0.6em}
+  \begin{block}{Уточнение терминологии}
+    \small
+    Термин «гибридный» применяют и к моделям программирования (например, MPI между узлами в сочетании с OpenMP внутри узла).
+  \end{block}
+\end{frame}
+
+% source-page: 29
+\begin{frame}{Технологии и библиотеки}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Общая память:}
+      \begin{itemize}
+        \item POSIX threads
+        \item OpenMP
+        \item Intel Cilk Plus (историческая)
+        \item Intel Threading Building Blocks (TBB)
+      \end{itemize}
+      \vspace{0.5em}
+      \textbf{Распределённая память:}
+      \begin{itemize}
+        \item Message Passing Interface (MPI)
+        \item MapReduce / Hadoop, Spark
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Гибридные системы:}
+      \begin{itemize}
+        \item CUDA
+        \item OpenCL
+      \end{itemize}
+      \vspace{0.5em}
+      \textbf{Крупномасштабные распределённые системы:}
+      \begin{itemize}
+        \item Технология Grid
+      \end{itemize}
+      \vspace{0.7em}
+      \begin{block}{Практикум курса}
+        \footnotesize
+        Базовые технологии практикума --- \textbf{OpenMP} (для общей памяти) и \textbf{MPI} (для распределённой памяти).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
