@@ -68,16 +68,6 @@
   \begin{center}
     {\Large\bfseries Параллельные и распределённые вычисления}
   \end{center}
-  \vspace{1.2em}
-  \begin{block}{Основные разделы лекции}
-    \small
-    \begin{itemize}
-      \item Определения, мотивация и классы задач (\textit{Grand Challenges}, HPC и HTC).
-      \item Векторные и параллельные вычисления: последовательная, параллельная и конвейерная обработка.
-      \item Классификации архитектур (Флинна и Хокни).
-      \item Организация памяти (MPP, SMP, NUMA, кластеры), гибридные системы и программные технологии.
-    \end{itemize}
-  \end{block}
   \vfill
 \end{frame}
 
@@ -205,7 +195,7 @@
     \begin{column}{0.44\textwidth}
       \begin{block}{Задачи программы}
         \small
-        Повышение эффективности в перечисленных областях и плановое увеличение потенциального выхода в $100\text{--}1000$ раз (историческая оценка программы 2004~г.).
+        Повышение эффективности в перечисленных областях и увеличение потенциального выхода в $100\text{--}1000$ раз.
       \end{block}
     \end{column}
   \end{columns}
@@ -220,11 +210,6 @@
     \item Компьютеры, в которых есть аппаратная реализация работы с наборами данных (векторами):
     \par\vspace{0.2em}\textbf{\textit{векторные компьютеры}}.
   \end{itemize}
-  \vspace{0.8em}
-  \begin{block}{Современное сочетание}
-    \small
-    Эти свойства независимы и совмещаются: современный процессор содержит несколько ядер (параллелизм), а внутри каждого ядра есть векторные блоки SSE/AVX (работа с векторами чисел за одну инструкцию).
-  \end{block}
 \end{frame}
 
 % source-page: 11
@@ -578,7 +563,7 @@
         \item К этому классу относятся последовательные компьютерные системы с одним центральным процессором, способным обрабатывать только один поток последовательно исполняемых инструкций.
         \item Для увеличения скорости обработки команд и арифметических операций может применяться конвейерная обработка.
         \item В векторных системах векторный поток данных рассматривается как поток одиночных неделимых векторов.
-        \item Исторические примеры: большинство рабочих станций Compaq, Hewlett-Packard и Sun Microsystems.
+        \item Примерами компьютеров с архитектурой SISD могут служить большинство рабочих станций Compaq, Hewlett-Packard и Sun Microsystems.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -968,13 +953,8 @@
       \item NVIDIA
       \item AMD
     \end{itemize}
-    \item \textbf{Intel Xeon Phi / Intel MIC} --- \textit{Many Integrated Core architecture} (историческая линейка сопроцессоров, снятая с производства).
+    \item \textbf{Intel Xeon Phi / Intel MIC} --- \textit{Many Integrated Core architecture}.
   \end{itemize}
-  \vspace{0.6em}
-  \begin{block}{Уточнение терминологии}
-    \small
-    Термин «гибридный» применяют и к моделям программирования (например, MPI между узлами в сочетании с OpenMP внутри узла).
-  \end{block}
 \end{frame}
 
 % source-page: 29
@@ -986,10 +966,10 @@
       \begin{itemize}
         \item POSIX threads
         \item OpenMP
-        \item Intel Cilk Plus (историческая)
-        \item Intel Threading Building Blocks (TBB)
+        \item Intel Cilk Plus
+        \item Intel Threading Building Blocks
       \end{itemize}
-      \vspace{0.5em}
+      \vspace{0.6em}
       \textbf{Распределённая память:}
       \begin{itemize}
         \item Message Passing Interface (MPI)
@@ -1002,18 +982,26 @@
         \item CUDA
         \item OpenCL
       \end{itemize}
-      \vspace{0.5em}
+      \vspace{0.6em}
       \textbf{Крупномасштабные распределённые системы:}
       \begin{itemize}
         \item Технология Grid
       \end{itemize}
-      \vspace{0.7em}
-      \begin{block}{Практикум курса}
-        \footnotesize
-        Базовые технологии практикума --- \textbf{OpenMP} (для общей памяти) и \textbf{MPI} (для распределённой памяти).
-      \end{block}
     \end{column}
   \end{columns}
+\end{frame}
+
+% source-page: none (актуальность данных)
+\begin{frame}{Актуальность данных и современный контекст (2026~г.)}
+  \footnotesize
+  \begin{itemize}
+    \setlength{\itemsep}{2.5pt}
+    \item \textbf{Исторические ориентиры и снятое оборудование:} программа \textit{Federal Plan for High-End Computing} (2004, стр.\ 9) и рабочие станции Compaq / HP / Sun (стр.\ 17) относятся к истории отрасли; линейка ускорителей \textbf{Intel Xeon Phi / MIC} (стр.\ 28) снята с производства, а \textbf{Intel Cilk Plus} (стр.\ 29) устарела.
+    \item \textbf{Ускорители и гибридность:} в нише ускорителей доминируют GPU (\textbf{NVIDIA} CUDA, \textbf{AMD} ROCm/HIP); термин «гибридная» применяют также к моделям программирования (\textbf{MPI + OpenMP}).
+    \item \textbf{Совмещение уровней:} современные многоядерные CPU объединяют уровень MIMD (ядра/узлы) и SIMD (векторные блоки SSE/AVX внутри ядер).
+    \item \textbf{Стандарты ПО и практикум курса:} опубликованы спецификации \textbf{OpenMP 6.0} (6.1 в статусе проекта) и \textbf{MPI 5.0} (утверждён 05.06.2025); базовый практикум опирается на поддерживаемое подмножество \textbf{OpenMP} (общая память, NUMA) и \textbf{MPI} (кластеры).
+    \item \textbf{Дополнительные материалы:} \texttt{07\_Дополнения/01\_Производительность\_и\_современный\_HPC.md}.
+  \end{itemize}
 \end{frame}
 
 \end{document}
