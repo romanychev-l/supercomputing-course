@@ -1,0 +1,2272 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{array}
+\setbeamertemplate{navigation symbols}{}
+
+\title{Введение в суперкомпьютерные вычисления}
+\subtitle{High-Performance Computing (HPC) — Лекция 1}
+\author{Исходный курс: Владимир Корхов (СПбГУ)\texorpdfstring{\\Перенос}{, перенос} в LaTeX: Саша Р}
+\date{}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 2
+\begin{frame}{Программа курса}
+  \begin{itemize}
+    \item Немного лекций
+    \item Семинары (доклады и обсуждения)
+    \item Практические задания
+  \end{itemize}
+  \vspace{1em}
+  \begin{itemize}
+    \item Итоговая оценка складывается из совокупности достижений в семестре
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 3
+\begin{frame}{Что такое суперкомпьютер?}
+  \begin{itemize}
+    \item Компьютер на переднем крае современной вычислительной мощности, особенно по скорости вычислений \textit{(Wikipedia)}
+    \vspace{0.4em}
+    \item Большой и очень быстрый компьютер \textit{(Merriam-Webster)}
+    \vspace{0.4em}
+    \item Машина, иерархически объединяющая множество компонентов для ускорения выполнения конкретных программ \textit{(Esteban Meneses)}
+    \vspace{0.4em}
+    \item Устройство для превращения задач, ограниченных вычислениями, в задачи, ограниченные вводом-выводом \textit{(Ken Batcher)}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 4
+\begin{frame}{Суперкомпьютеры --- что это?}
+  \begin{itemize}
+    \item Суперкомпьютеры --- это компьютеры, которые работают значительно быстрее остальной массы современных компьютеров;
+    \item Суперкомпьютеры --- это компьютеры, которые занимают большой зал;
+    \item Суперкомпьютеры --- это компьютеры, которые весят больше 1 тонны;
+    \item Суперкомпьютеры --- это компьютеры, которые стоят больше 1 млн.\,долл.;
+    \item Суперкомпьютеры --- это компьютеры, мощности которых немного не хватает для решения актуальных вычислительно сложных задач.
+  \end{itemize}
+  \vspace{1em}
+  \hfill \textit{В.\,В. Воеводин, НИВЦ МГУ}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 5
+\begin{frame}{Зачем нужны суперкомпьютеры?}
+  \begin{itemize}
+    \item Решать сложные задачи быстро и точно:
+    \begin{itemize}
+      \vspace{0.4em}
+      \item усилия в моделировании и численном эксперименте двигают вперёд науку и инженерные приложения;
+      \vspace{0.4em}
+      \item вычислительные требования стимулируют разработку нового оборудования и программного обеспечения.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 6
+\begin{frame}{Особенности суперкомпьютеров}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Они дорогие
+        \vspace{0.4em}
+        \item Представляют собой существенный скачок вычислительной мощности
+        \vspace{0.4em}
+        \item Имеют короткий жизненный цикл (около 5 лет)
+        \vspace{0.4em}
+        \item Их производительность измеряется в FLOPS
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \small
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Название} & \textbf{Единица} & \textbf{Значение} \\
+        \midrule
+        \textcolor{blue!70!black}{kilo}FLOPS  & kFLOPS & $10^{3}$  \\
+        \textcolor{blue!70!black}{mega}FLOPS  & MFLOPS & $10^{6}$  \\
+        \textcolor{blue!70!black}{giga}FLOPS  & GFLOPS & $10^{9}$  \\
+        \textcolor{blue!70!black}{tera}FLOPS  & TFLOPS & $10^{12}$ \\
+        \textcolor{blue!70!black}{peta}FLOPS  & PFLOPS & $10^{15}$ \\
+        \textcolor{blue!70!black}{exa}FLOPS   & EFLOPS & $10^{18}$ \\
+        \textcolor{blue!70!black}{zetta}FLOPS & ZFLOPS & $10^{21}$ \\
+        \textcolor{blue!70!black}{yotta}FLOPS & YFLOPS & $10^{24}$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 7
+\begin{frame}{Оценка производительности}
+  \begin{itemize}
+    \item Единица измерения: FLOPS (Floating-point Operations Per Second --- число операций с плавающей точкой в секунду).
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{enumerate}
+    \item $R_{\mathrm{PEAK}}$: теоретическая скорость операций, обеспечиваемая оборудованием.
+    \item $R_{\mathrm{MAX}}$: максимум, достигнутый на практике для данного теста.
+  \end{enumerate}
+  \[
+    \text{Эффективность: } \mathcal{E} = R_{\mathrm{MAX}} / R_{\mathrm{PEAK}}
+  \]
+  \begin{itemize}
+    \item Top500: рейтинг на основе теста HPL (High-Performance LINPACK Benchmark).
+    \item LINPACK: библиотека для решения плотных систем линейных уравнений.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 8
+\begin{frame}{Рост производительности суперкомпьютеров}
+  \centering
+  \includegraphics[height=0.72\textheight,width=0.95\textwidth,keepaspectratio]{assets/p08_growth_of_supercomputing.png}
+
+  \vspace{0.3em}
+  {\scriptsize По оси ординат --- пиковая производительность (FLOPS, логарифмическая шкала); удвоение $\approx$ каждые $1{,}45$ года. Источник: слайд 8 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 9
+\begin{frame}{Число транзисторов в микропроцессорах (1971--2011) и закон Мура}
+  \centering
+  \includegraphics[height=0.68\textheight,width=0.95\textwidth,keepaspectratio]{assets/p09_moores_law_1971_2011.png}
+
+  \vspace{0.3em}
+  {\scriptsize Кривая иллюстрирует удвоение числа транзисторов примерно каждые 2 года. Источник: слайд 9 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 10
+\begin{frame}{Закон Мура: число транзисторов (1970--2020)}
+  \centering
+  \includegraphics[height=0.72\textheight,width=0.95\textwidth,keepaspectratio]{assets/p10_moores_law_owid.png}
+
+  \vspace{0.3em}
+  {\scriptsize Источник: Our World in Data (Hannah Ritchie, Max Roser, CC-BY), данные Wikipedia.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 11
+\begin{frame}{48 лет трендов микропроцессоров: частота, мощность и ядра}
+  \centering
+  \includegraphics[height=0.68\textheight,width=0.95\textwidth,keepaspectratio]{assets/p11_microprocessor_trend_data.png}
+
+  \vspace{0.3em}
+  {\scriptsize Данные до 2010 г.: M. Horowitz и др.; 2010--2019 гг.: K. Rupp. Источник: \texttt{semianalysis.com/p/a-century-of-moores-law}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 12
+\begin{frame}{Прогресс численных методов и программного обеспечения}
+  \begin{itemize}
+    \item Прогресс не достигается только за счёт «сырой» производительности:
+    \begin{itemize}
+      \item улучшение методов решения систем линейных уравнений;
+      \item редукция моделей;
+      \item оценка неопределённостей (UQ);
+      \item разработка новых моделей программирования;
+      \item \dots
+    \end{itemize}
+    \vspace{0.5em}
+    \item Каждый этап разработки нового метода требует аккуратности:
+    \begin{itemize}
+      \item реализация: модульное тестирование (unit testing);
+      \item алгоритмы: верификация;
+      \item концептуальная модель: валидация;
+      \item распространение ошибок, надёжность: оценка неопределённостей.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 13
+\begin{frame}{Синергия как двигатель эволюции суперкомпьютеров}
+  \begin{itemize}
+    \item Технология
+    \begin{itemize}
+      \item обеспечивает цифровую элементную базу;
+      \item определяет баланс возможностей;
+      \item задаёт соотношение относительных стоимостей.
+    \end{itemize}
+    \vspace{0.3em}
+    \item Архитектура
+    \begin{itemize}
+      \item создаёт интерфейс между вычислениями и технологией;
+      \item определяет структуру компонентов на базе технологии;
+      \item задаёт низкоуровневую семантику операций;
+      \item предоставляет дешёвые механизмы.
+    \end{itemize}
+    \vspace{0.3em}
+    \item Модель вычислений
+    \begin{itemize}
+      \item парадигма, в которой проявляется вычисление;
+      \item задаёт принципы работы архитектуры;
+      \item определяет модель программирования и языки.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 14
+\begin{frame}{Откуда берётся производительность?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Технология устройств
+        \begin{itemize}
+          \scriptsize
+          \item скорость переключения логики и плотность элементов;
+          \item ёмкость памяти и время доступа к ней;
+          \item пропускная способность и задержка коммуникаций.
+        \end{itemize}
+        \item Архитектура компьютера
+        \begin{itemize}
+          \scriptsize
+          \item темп выдачи инструкций (конвейеризация исполнения, станции резервирования, предсказание переходов, управление кэшем);
+          \item параллелизм --- число операций за такт на процессор (ILP, векторная обработка);
+          \item параллелизм --- число процессоров на узел;
+          \item параллелизм --- число узлов в системе.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{assets/p14_device_photos.png}
+
+      {\tiny Лампы и ранние транзисторы (слайд 14)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 15
+\begin{frame}{Основные технологические поколения (даты приблизительны)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \small
+      \begin{itemize}
+        \item Электромеханика --- XIX в. -- 1-я пол. XX в.
+        \item Цифровая электроника на лампах --- 1940-е
+        \item Память на магнитных сердечниках --- 1950
+        \item Транзисторы --- 1947
+        \item Полупроводниковые ИС (SSI/MSI: RTL, DTL, TTL) --- 1970
+        \item Динамическая память DRAM --- 1970-е
+        \item СБИС КМОП (CMOS VLSI) --- 1990
+        \item Многоядерные процессоры --- 2006
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{assets/p15_transistor_cpu.png}
+
+      {\tiny Транзистор и многоядерный процессор (слайд 15)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 16
+\begin{frame}{Классы архитектур высокопроизводительных компьютеров}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Параллельные векторные процессоры (PVP):} NEC Earth Simulator, SX-6; Cray-1, 2, XMP, YMP, C90, T90, X1; Fujitsu 5000 series.
+        \item \textbf{Массивно-параллельные процессоры (MPP):} Intel Touchstone Delta и Paragon; TMC CM-5; IBM SP-2, SP-3, Blue Gene/Light; Cray T3D, T3E, Red Storm/Strider.
+        \item \textbf{Распределённая разделяемая память (DSM):} SGI Origin; HP Superdome.
+        \item \textbf{SIMD (одна инструкция --- много данных):} Goodyear MPP, MasPar 1 и 2, TMC CM-2.
+        \item \textbf{Кластеры из массовых компонентов:} Beowulf на ПК/Linux; Constellations; HP Compaq SC, Linux NetworX MCR.
+        \item \textbf{Гетерогенные системы:} ускорители, GPGPU.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{assets/p16_architecture_classes.png}
+
+      {\tiny Примеры систем разных классов (слайд 16)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 17
+\begin{frame}
+  \centering
+  \Huge Немного истории
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 18
+\begin{frame}{Компьютер Атанасова --- Берри (ABC)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.68\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Atanasoff--Berry Computer (ABC)} считается первым автоматическим электронным цифровым компьютером.
+        \item Задуман в 1937 г. профессором математики и физики Айовского колледжа Дж.\,В. Атанасовым и аспирантом К. Берри; предназначался только для решения систем линейных уравнений, испытан в 1942 г.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.29\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{assets/p18_abc.png}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \scriptsize
+  \begin{itemize}
+    \item Впервые для арифметики применил \textbf{электронные лампы} вместо медленных электромеханических узлов (Z1 Конрада Цузе, Harvard Mark~I).
+    \item Новшества: электронные вычисления, двоичная арифметика, параллельная обработка, регенеративная конденсаторная память, разделение памяти и вычислительного блока.
+    \item Приоритет оспаривается, так как машина не была программируемой и полной по Тьюрингу (обычно считается первым электронным АЛУ).
+    \item Первая программируемая электронная цифровая машина --- \textbf{Colossus} (1943--1945) --- использовала аналогичную ламповую технологию.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 19
+\begin{frame}{Ранняя история (до 1969 г.)}
+  \centering
+  \scriptsize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Год} & \textbf{Название} & \textbf{Пиковая скорость} & \textbf{Место} \\
+    \midrule
+    1943 & Colossus & 5000 char/sec & Bletchley Park, England \\
+    1945* & Manchester Mark I & 500 inst/sec & Manchester, England \\
+    1950 & MIT Whirlwind & 20 kIPS & MIT, USA \\
+    1956 & IBM 704 & 20 kIPS / 12 kFLOPS & --- \\
+    1959 & IBM 7090 & 210 kFLOPS & USAF, USA \\
+    1960 & LARC & 500 kFLOPS (2 CPUs) & Lawrence Livermore Lab. USA \\
+    1961 & IBM 7030 & 1.2 MIPS / 600 kFLOPS & Los Alamos Lab. USA \\
+    1965 & CDC 6600 & 10 MIPS / 3 MFLOPS & Lawrence Livermore Lab. USA \\
+    1969 & CDC 7600 & 36 MFLOPS & Lawrence Livermore Lab. USA \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  \raggedright
+  {\tiny * В оригинале слайда указан 1945 г. (фактически Manchester Mark~I относится к 1949 г.). В разных строках приведены разные единицы (симв./с, инстр./с, FLOPS); прямое сравнение чисел некорректно.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 20
+\begin{frame}{Первые шаги --- 1943: Colossus}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Colossus} --- первый программируемый цифровой электронный компьютер:
+        \begin{itemize}
+          \item работал на электронных лампах;
+          \item создан для одной задачи --- взлома шифров --- и в ней был превзойдён универсальными ПК лишь в середине 1990-х;
+          \item был строго засекречен $\Rightarrow$ мало повлиял на последующие разработки;
+          \item после Второй мировой войны уничтожен по приказу Черчилля.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/p20_colossus.png}
+
+      {\tiny Colossus, Bletchley Park (слайд 20)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 21
+\begin{frame}{Первые шаги --- Manchester Mark I (1949*)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Manchester Mark I} значим тем, что:
+        \begin{itemize}
+          \scriptsize
+          \item один из первых в мире компьютеров с хранимой в памяти программой;
+          \item первая машина с индексными регистрами для модификации базовых адресов;
+          \item 40-битный аккумулятор, 20-битные адресные регистры; 40-битная последовательная арифметика, аппаратные сложение, вычитание, умножение и логические операции;
+          \item память на двух трубках Вильямса (ЭЛТ): по 64 строки $\times$ 40 точек = 32 слова = 2 страницы на трубку;
+          \item два магнитных барабана по 64 страницы для постоянного хранения.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/p21_manchester_mark1.png}
+
+      {\tiny Manchester Mark~I и трубка Вильямса (слайд 21)}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  {\tiny * В заголовке оригинала ошибочно указан 1945 г.; фактически 1949 г. (не путать с Manchester Baby 1948 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 22
+\begin{frame}{ENIAC (1945)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{ENIAC} (Electronic Numerical Integrator and Computer) --- первый программируемый электронный цифровой компьютер общего назначения (завершён в 1945 г.).
+        \item Отдельные черты встречались у других машин, но в ENIAC впервые собрались все вместе.
+        \item Был полон по Тьюрингу и решал широкий класс численных задач через перепрограммирование.
+        \item Создавался для расчёта артиллерийских таблиц стрельбы (Ballistic Research Laboratory армии США).
+        \item Первой программой стала оценка осуществимости термоядерного оружия.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{assets/p22_eniac.png}
+
+      {\tiny ENIAC (слайд 22)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 23
+\begin{frame}{Первые цифровые компьютеры: были ли они суперкомпьютерами?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small Colossus (1944)}
+      \vspace{0.3em}
+
+      \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{assets/p20_colossus.png}
+      \vspace{0.3em}
+
+      \raggedright\scriptsize
+      Первый электронный цифровой программируемый компьютер, Блетчли-Парк, Великобритания.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small ENIAC (1946)}
+      \vspace{0.3em}
+
+      \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{assets/p23_eniac.png}
+      \vspace{0.3em}
+
+      \raggedright\scriptsize
+      Первый электронный компьютер общего назначения, Пенсильванский университет, США.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small MARK 1 (1948)}
+      \vspace{0.3em}
+
+      \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{assets/p23_mark1.png}
+      \vspace{0.3em}
+
+      \raggedright\scriptsize
+      Компьютер с хранимой программой, Манчестерский университет, Великобритания.
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  {\tiny Источник фото: слайд 23 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 24
+\begin{frame}{Первые шаги --- 1950: MIT Whirlwind}
+  \small
+  \begin{itemize}
+    \item \textbf{MIT Whirlwind} --- первый компьютер, работавший в \textit{реальном времени}, использовавший видеодисплеи для вывода, и первый цифровой авиатренажёр:
+    \begin{itemize}
+      \vspace{0.3em}
+      \item все предыдущие машины работали в \textit{пакетном режиме} (заранее подготовленные перфоленты/перфокарты загружались для расчёта и печати результата);
+      \vspace{0.3em}
+      \item для имитации панели управления самолётом требовалась непрерывная обработка меняющихся входных данных $\Rightarrow$ быстрый компьютер с хранимой программой;
+      \vspace{0.3em}
+      \item трубки Вильямса оказались слишком медленными, поэтому была создана \textbf{память на магнитных сердечниках} (ферритовых кольцах) $\Rightarrow$ удвоение скорости и серийный выпуск компанией IBM.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 25
+\begin{frame}{Первые шаги --- 1956: IBM 704}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{IBM} использовала память на сердечниках от Whirlwind в машине \textbf{IBM 704} --- первом серийном компьютере с аппаратной поддержкой чисел с плавающей точкой.
+        \item Модель \textbf{709} добавила перекрытие ввода-вывода, косвенную адресацию и десятичные инструкции.
+        \item Модель \textbf{7090} заменила лампы на транзисторы.
+        \item Пиковая скорость: 12 kFLOPS.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{assets/p25_ibm704.png}
+
+      {\scriptsize IBM 704 (слайд 25)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 26
+\begin{frame}{Вычислительный центр МГУ, 1956 г.: ЭВМ «Стрела»}
+  \centering
+  \includegraphics[height=0.58\textheight,width=0.90\textwidth,keepaspectratio]{assets/p26_strela.png}
+
+  \vspace{0.4em}
+  \small
+  \textbf{Характеристики ЭВМ «Стрела»:} производительность --- 2000 инстр./с; площадь --- 300~м$^2$; энергопотребление --- 150~кВт.
+
+  \vspace{0.2em}
+  {\tiny Источник фото: слайд 26 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 27
+\begin{frame}{1959 --- ЭВМ «Сетунь»}
+  \centering
+  \includegraphics[height=0.56\textheight,width=0.90\textwidth,keepaspectratio]{assets/p27_setun.png}
+
+  \vspace{0.4em}
+  \raggedright\small
+  Исключительное свойство данной машины в том, что она работала на троичной логике: $-1$, $0$ и $1$. Из-за троичного представления программа становилась более компактной и, самое главное, исчезали проблемы, связанные с ошибками округления.
+
+  \vspace{0.2em}
+  {\tiny Источник фото: слайд 27 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 28
+\begin{frame}{Первые шаги --- 1960: UNIVAC LARC}
+  \small
+  \begin{itemize}
+    \item \textbf{UNIVAC LARC} (\textit{Livermore Atomic Research Computer} / \textit{Livermore Advanced Research Computer}) --- первый настоящий суперкомпьютер по оценке автора курса: проектировался для мультипроцессорности (2 ЦП и отдельный процессор ввода-вывода):
+    \begin{itemize}
+      \vspace{0.25em}
+      \item 48-битное слово со специальной формой десятичной арифметики ($\Rightarrow$ 11-значные числа со знаком); 26 регистров общего назначения со временем доступа 1 мкс;
+      \vspace{0.25em}
+      \item процессор ввода-вывода управлял 12 магнитными барабанами, 4 ленточными накопителями, принтером и считывателем перфокарт;
+      \vspace{0.25em}
+      \item 8 банков памяти на сердечниках (20\,000 слов), время доступа 8 мкс, время цикла 4 мкс;
+      \vspace{0.25em}
+      \item пиковая скорость: 500 kFLOPS.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 29
+\begin{frame}{Первые шаги --- 1961: IBM 7030 Stretch}
+  \small
+  \begin{itemize}
+    \item \textbf{IBM} опасалась успеха LARC и разработала \textbf{IBM 7030 Stretch}, чтобы его превзойти:
+    \begin{itemize}
+      \vspace{0.25em}
+      \item планировалось $100\times$ ускорение относительно 704, реально получилось $30\times$; для IBM это обернулось снижением цен и продажей лишь 9 машин (но LARC построили всего 2 шт.);
+      \vspace{0.25em}
+      \item использовал транзисторы;
+      \vspace{0.25em}
+      \item многие идеи 7030 применялись далее: мультипрограммирование, защита памяти, обобщённые прерывания, 8-битный байт, конвейеризация инструкций, предвыборка и декодирование, расслоение памяти;
+      \vspace{0.25em}
+      \item эти идеи используются и в современных массовых процессорах;
+      \vspace{0.25em}
+      \item пиковая скорость: 600 kFLOPS.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 30
+\begin{frame}{Первые шаги --- 1964: CDC 6600}
+  \footnotesize
+  \textbf{CDC} (Control Data Corporation) наняла \textbf{Сеймура Крея} для создания \textbf{CDC 6600} --- машины, в 10 раз превосходившей по скорости любой другой компьютер того времени.
+  \vspace{0.4em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item Первая RISC-система: простой набор команд упростил синхронизацию в ЦП и позволил реализовать конвейер команд $\Rightarrow$ высокая пропускная способность и частота 10 МГц.
+        \item Трансляция логических адресов отображала адреса программы в непрерывную область памяти на сердечниках (ОС могла перемещать программу).
+        \item 10 дополнительных «периферийных процессоров» для ввода-вывода и ОС.
+        \item Пиковая скорость: 3 MFLOPS.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{assets/p30_cdc6600.png}
+
+      {\tiny CDC 6600 (слайд 30)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 31
+\begin{frame}{CDC 6600: первый суперкомпьютер в классическом смысле}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \small
+      \begin{itemize}
+        \item Спроектирован Сеймуром Креем («отцом суперкомпьютеров»).
+        \item Построен в Control Data Corporation.
+        \item Однопроцессорная RISC-подобная система.
+        \item Память была быстрее центрального процессора.
+        \item Использовал Minnesota FORTRAN.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{assets/p31_cdc6600.png}
+
+      \vspace{0.3em}
+      \small
+      1964 г. $\cdot$ 3 MFLOPS $\cdot$ $\sim\$\,60$ млн в ценах того периода
+
+      {\tiny Источник фото: слайд 31 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 32
+\begin{frame}{История (1970--1990)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+    \toprule
+    \textbf{Год} & \textbf{Название} & \textbf{Пиковая скорость} & \textbf{Место} \\
+    \midrule
+    1974 & CDC Star-100 & 100 MFLOPS (вект.), $\sim$2 MFLOPS (скал.) & Lawrence Livermore Lab. USA \\
+    1975 & Cray-1 & 80 MFLOPS (вект.), 72 MFLOPS (скал.) & Los Alamos Lab. USA \\
+    1981 & CDC Cyber-205 & 400 MFLOPS (вект.) пик, ср. заметно ниже & --- \\
+    1983 & Cray X-MP & 500 MFLOPS (4 CPU) & Los Alamos Lab. USA \\
+    1985 & Cray-2 & 1.95 GFLOPS (4 CPU), 3.9 GFLOPS (8 CPU) & Lawrence Livermore Lab. USA \\
+    1989 & ETA-10G & 10.3 GFLOPS (вект.) пик, ср. ниже (8 CPU) & --- \\
+    1990 & Fujitsu Numerical Wind Tunnel & 236 GFLOPS & National Aerospace Lab, Japan \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 33
+\begin{frame}{Закон Белла (следствие закона Мура)}
+  \textit{\small «Примерно каждые десять лет формируется новый, более дешёвый класс компьютеров на базе новой программной платформы, сети и интерфейса, что приводит к новому применению и созданию новой индустрии».}
+
+  \raggedleft {\scriptsize --- Gordon Bell, 1972}
+  \vspace{0.4em}
+
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.63\textwidth}
+      \small
+      Классы компьютеров:
+      \begin{itemize}
+        \item 1960-е: мейнфреймы
+        \item 1970-е: миникомпьютеры
+        \item 1980-е: рабочие станции с ЛВС
+        \item 1990-е: интернет-вычисления (web-based)
+        \item 2000-е: облачные вычисления
+        \item 2010-е: мобильные вычисления
+        \item 2020-е: виртуальная (дополненная) реальность
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p33_gordon_bell.png}
+
+      {\small Gordon Bell}
+      {\tiny (слайд 33)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 34
+\begin{frame}{ILLIAC IV: первый массивно-параллельный компьютер}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \small
+      \begin{itemize}
+        \item Содержал 64 процессорных элемента.
+        \item Разработан в Иллинойсском университете (University of Illinois).
+        \item Построен компанией Burroughs.
+        \item Параллелизм на основе векторной обработки.
+        \item 64-битные регистры с форматами 64, 32 и 8 бит.
+        \item Развитие распараллеливающих компиляторов для FORTRAN.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p34_illiac4_top.png}
+
+      \vspace{0.2em}
+      {\small 1971 г. $\cdot$ 200 MFLOPS $\cdot$ $\sim\$\,O(10)$ млн}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.26\textheight,keepaspectratio]{assets/p34_illiac4_bot.png}
+
+      {\tiny Источник фото: слайд 34 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 35
+\begin{frame}{Эпоха векторных машин --- 1974: CDC Star-100}
+  \footnotesize
+  \begin{itemize}
+    \item \textbf{CDC Star-100} --- одна из первых машин с векторным процессором:
+    \begin{itemize}
+      \item «глубокие» конвейеры (25 стадий против 8 у 7600), требующие постоянного заполнения данными и имеющие высокую цену запуска (окупались при $>50$ элементах);
+      \item первый суперкомпьютер на интегральных схемах и первый с памятью в 1 млн слов;
+      \item немногие алгоритмы эффективно векторизуются, требуется аккуратное программирование, иначе цена запуска вектора доминирует;
+      \item скалярную производительность принесли в жертву векторной $\Rightarrow$ машину в целом считали неудачной;
+      \item сегодня почти все массовые высокопроизводительные CPU имеют векторные инструкции (SIMD);
+      \item пиковая скорость: 100 MFLOPS (вект.), 2 MFLOPS (скал.).
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 36
+\begin{frame}{Эпоха векторных машин --- 1975: Cray-1}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Сеймур Крей} ушёл из CDC и основал \textbf{Cray Research} для создания \textbf{Cray-1}:
+        \begin{itemize}
+          \scriptsize
+          \item векторный процессор без ущерба скалярной скорости (векторные регистры вместо конвейерных операций с памятью);
+          \item транзисторы ECL; провода не длиннее 4 футов ($\approx 1{,}2$~м);
+          \item 8 МБ ОЗУ и тактовая частота 80 МГц;
+          \item цена \$5--8 млн, продано $\approx 80$ машин;
+          \item поставлялся с Cray OS, Cray Assembler и Cray FORTRAN --- первым автоматически векторизующим компилятором FORTRAN.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.45\textheight,keepaspectratio]{assets/p36_cray1.png}
+
+      {\tiny Cray-1 (слайд 36)}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \scriptsize
+  \begin{itemize}
+    \item Крей не верил в многопроцессорность, считая, что ускорение достигается развитием векторного программирования.
+    \item Идея векторного программирования --- сократить простои ввода-вывода за счёт избавления от циклов.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 37
+\begin{frame}{Cray-1: самый успешный суперкомпьютер эпохи}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{itemize}
+        \item Спроектирован Сеймуром Креем в Cray Research.
+        \item Плотная компоновка интегральных схем.
+        \item Жидкостное охлаждение.
+        \item Конвейер команд, векторизация.
+        \item Распараллеливающий компилятор Cray FORTRAN.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{assets/p37_cray1.png}
+
+      \vspace{0.3em}
+      \small
+      1976 г. $\cdot$ 136 MFLOPS $\cdot$ $\sim\$\,25$ млн
+
+      {\tiny Источник фото: слайд 37 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 38
+\begin{frame}{Эпоха векторных машин --- 1981: CDC Cyber-205}
+  \small
+  \begin{itemize}
+    \item \textbf{CDC Cyber-205}:
+    \begin{itemize}
+      \vspace{0.3em}
+      \item компания CDC исправила ошибки, допущенные в Star-100;
+      \vspace{0.3em}
+      \item от \textbf{1 до 4 отдельных векторных устройств};
+      \vspace{0.3em}
+      \item редко приближалась к пиковой скорости, кроме как на вручную написанном ассемблерном коде;
+      \vspace{0.3em}
+      \item использовала полупроводниковую память и концепцию \textit{виртуальной памяти};
+      \vspace{0.3em}
+      \item пиковая скорость: 400 MFLOPS (векторная).
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 39
+\begin{frame}{Эпоха векторных машин --- 1982: Cray X-MP}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.59\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Cray X-MP}:
+        \begin{itemize}
+          \footnotesize
+          \item машина с общей памятью и \textbf{параллельными (1--4) векторными процессорами}, частота 120 МГц ($\approx 125$ MFLOPS/CPU), 8--128 МБ ОЗУ;
+          \item улучшенная поддержка сцепления операций (chaining), параллельные арифметические конвейеры и разделяемый доступ к памяти;
+          \item в 1984 г. переход с Cray OS на UniCOS (вариант UNIX);
+          \item типичная цена $\sim\$\,15$ млн (без дисков);
+          \item пиковая скорость: 400 MFLOPS (векторная).
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p39_cray_xmp.png}
+
+      {\tiny Cray X-MP (слайд 39)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 40
+\begin{frame}{Эпоха векторных машин --- 1985--1989: Cray-2}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Cray-2}:
+        \begin{itemize}
+          \small
+          \item совершенно новая компактная конструкция с 4--8 процессорами, но с большей задержкой памяти, чем у X-MP;
+          \item объём основной памяти вырос с 64 мегаслов до 512 мегаслов (с 512 МБ до 4 ГБ);
+          \item из-за этого X-MP оказывался быстрее Cray-2 на ряде задач --- влияние архитектуры памяти;
+          \item пиковая скорость: 1{,}95 GFLOPS (4 CPU), 3{,}9 GFLOPS (8 CPU).
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p40_cray2.png}
+
+      {\tiny Cray-2 (слайд 40)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 41
+\begin{frame}{Суперкомпьютеры Cray Research}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \textbf{\small Cray X-MP}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{assets/p41_cray_xmp.png}
+      \vspace{0.2em}
+
+      \small 1982 $\cdot$ 200 MFLOPS $\cdot$ $\sim\$\,32$ млн
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Первый многопроцессорный суперкомпьютер (4 процессора) с общей памятью.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \textbf{\small Cray 2}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{assets/p41_cray2.png}
+      \vspace{0.2em}
+
+      \small 1985 $\cdot$ 1{,}9 GFLOPS $\cdot$ $\sim\$\,35$ млн
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Первый гигафлопсный суперкомпьютер с передними (4) и фоновыми (4) процессорами и стандартной ОС (UniCOS).
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  {\tiny Источник фото: слайд 41 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 42
+\begin{frame}{Эпоха векторных машин --- 1990: Numerical Wind Tunnel}
+  \small
+  \begin{itemize}
+    \item \textbf{Fujitsu Numerical Wind Tunnel}:
+    \begin{itemize}
+      \vspace{0.4em}
+      \item ещё одна векторно-параллельная архитектура с передовыми процессорами на арсениде галлия (GaAs) для минимальной задержки вентиля;
+      \vspace{0.4em}
+      \item каждый ЦП имел 4 независимых конвейера, пик 1{,}7 GFLOPS/CPU и 256 МБ основной памяти;
+      \vspace{0.4em}
+      \item устойчивая производительность $\sim 100$ GFLOPS на задачах вычислительной гидродинамики (CFD) при пиковой 236 GFLOPS.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 43
+\begin{frame}{Японские суперкомпьютеры}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \textbf{\small Numerical Wind Tunnel}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{assets/p43_nwt.png}
+      \vspace{0.2em}
+
+      \small Топ-1 в 1993--1996 гг. $\cdot$ 170{,}4 GFLOPS
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Построен Fujitsu для National Aerospace Laboratory; 166 суперскалярных векторных процессоров.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \textbf{\small Earth Simulator}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{assets/p43_earth_sim.png}
+      \vspace{0.2em}
+
+      \small Топ-1 в 2002--2004 гг. $\cdot$ 35{,}82 TFLOPS
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Построен NEC для Earth Simulation Center; 5120 векторных процессоров.
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  {\tiny Источник фото: слайд 43 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 44
+\begin{frame}{Бум суперкомпьютерных компаний (начало 1980-х)}
+  \centering
+  \includegraphics[height=0.44\textheight,width=0.90\textwidth,keepaspectratio]{assets/p44_logos.png}
+
+  \vspace{0.4em}
+  \raggedright\small
+  Исследовались разные архитектуры, но до наших дней сохранились две:
+  \begin{itemize}
+    \item симметричные мультипроцессоры (Symmetric Multiprocessor System, \textbf{SMP});
+    \item массивно-параллельные процессоры (Massively Parallel Processor, \textbf{MPP}).
+  \end{itemize}
+
+  {\tiny Источник логотипов: слайд 44 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 45
+\begin{frame}{Новейшая история (1991--2010)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+    \toprule
+    \textbf{Год} & \textbf{Название} & \textbf{Пиковая скорость} & \textbf{Место} \\
+    \midrule
+    1995 & Intel ASCI Red & 2.15 TFLOPS & Sandia National Lab. USA \\
+    2000 & IBM ASCI White & 7.226 TFLOPS & Lawrence Livermore Lab. USA \\
+    2002 & Earth Simulator & 35.86 TFLOPS & Yokohama Institute for Earth Sciences, Japan \\
+    2005 & IBM ASCI Blue Gene & 70 -- 478 TFLOPS & Lawrence Livermore Lab. USA \\
+    2008 & IBM Roadrunner & 1.105 PFLOPS & Los Alamos Lab. USA \\
+    2009 & Cray Jaguar & 1.75 PFLOPS & Oak Ridge Lab. USA \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 46
+\begin{frame}{Top500: рейтинг суперкомпьютеров с 1993 г.}
+  \footnotesize
+  \begin{itemize}
+    \item Выходит дважды в год (в июне и ноябре) на конференциях ISC и SC соответственно.
+    \item Производительность измеряется в FLOPS.
+    \item LINPACK --- тест плотной линейной алгебры: $Ax = b$.
+  \end{itemize}
+  \vspace{0.2em}
+  \centering
+  \includegraphics[height=0.30\textheight,width=0.75\textwidth,keepaspectratio]{assets/p46_linpack_matrix.png}
+
+  {\tiny Схема блочно-циклического распределения матрицы $A$ (слайд 46)}
+  \vspace{0.3em}
+  \raggedright
+  \begin{itemize}
+    \item Другие рейтинги: Green500, Graph500, GreenGraph500, HPCG, HPL-AI.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 47
+\begin{frame}{ASCI Red: первый терафлопсный суперкомпьютер}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{itemize}
+        \item Первый суперкомпьютер, построенный на серийных процессорах.
+        \item Разработан компанией Intel для инициативы ASCI (Advanced Simulation and Computing).
+        \item Основан на архитектуре Intel Paragon.
+        \item Объединял 6000 процессоров Intel Pentium Pro с частотой 200 МГц.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p47_asci_red.png}
+
+      \vspace{0.3em}
+      \small
+      1996 г. $\cdot$ 1{,}3 TFLOPS $\cdot$ $\sim\$\,67$ млн
+
+      {\tiny Источник фото: слайд 47 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 48
+\begin{frame}{Кластеры Beowulf: на базе серийного оборудования}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \small
+      \begin{itemize}
+        \item \textit{Beowulf} --- герой эпической английской поэмы.
+        \item Томас Стерлинг и Дональд Беккер в NASA построили первый прототип в 1994 г.
+        \item Ключевые технологии:
+        \begin{itemize}
+          \item сеть Ethernet;
+          \item операционная система Linux;
+          \item программирование с передачей сообщений (MPI);
+          \item руководство Beowulf, 1998 г.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{assets/p48_beowulf.png}
+
+      \vspace{0.3em}
+      \small Демократизация суперкомпьютерных вычислений
+
+      {\tiny Источник фото: слайд 48 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 49
+\begin{frame}{Классическая эпоха --- 2000: IBM ASCI White}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{IBM ASCI White}:
+        \begin{itemize}
+          \footnotesize
+          \item кластер на базе коммерческой системы IBM RS/6000 SP из 512 машин;
+          \item 512 узлов, в каждом узле по 16 процессоров IBM POWER3-II (375 МГц);
+          \item всего: 8192 процессора, 6 ТБ ОЗУ и 160 ТБ дисковой памяти;
+          \item 3 МВт электроэнергии на работу и ещё 3 МВт на охлаждение;
+          \item стоимость: \$110 млн.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p49_asci_white.png}
+
+      {\tiny IBM ASCI White (слайд 49)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 50
+\begin{frame}{Классическая эпоха --- 2002: Earth Simulator}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item \textbf{Earth Simulator}:
+        \begin{itemize}
+          \scriptsize
+          \item кластер на базе \textbf{NEC SX-6} (8 векторных процессоров в узле);
+          \item 64 ГБ общей памяти на узел;
+          \item до 128 одноузловых систем объединялись высокоскоростным коммутатором IXS с малой задержкой;
+          \item пик процессора SX-6 --- 8 GFLOPS, одного узла --- 64 GFLOPS, всей системы --- до 8 TFLOPS;
+          \item программы на HPF с оптимизирующим компилятором NEC;
+          \item стоимость $\sim\$\,40$ млн.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p50_earth_sim.png}
+
+      {\tiny Earth Simulator Center (слайд 50)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 51
+\begin{frame}{Классическая эпоха --- 2005: IBM ASCI Blue Gene/L}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.57\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{IBM ASCI Blue Gene/L}:
+        \begin{itemize}
+          \small
+          \item 65\,536 двухъядерных процессоров PowerPC и 3 встроенные сети с разными топологиями;
+          \item компьютер класса \textit{констелляция} --- объединённый набор меньших параллельных узлов;
+          \item стоимость: \$100 млн.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p51_blue_gene_l.png}
+
+      {\tiny IBM Blue Gene/L (слайд 51)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 52
+\begin{frame}{Суперкомпьютеры IBM: семейство Blue Gene}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small BG/L}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p52_bgl.png}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small BG/P}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p52_bgp.png}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small BG/Q}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p52_bgq.png}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \small
+  \begin{itemize}
+    \item Низкое энергопотребление.
+    \item Относительно медленные RISC-процессоры, интегрированные в огромных количествах.
+    \item Первый суперкомпьютер с более чем 100\,000 сокетов.
+    \item Без использования ускорителей.
+  \end{itemize}
+
+  {\tiny Источник фото: слайд 52 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 53
+\begin{frame}{Архитектура IBM Blue Gene: иерархическое устройство}
+  \centering
+  \includegraphics[height=0.66\textheight,width=0.95\textwidth,keepaspectratio]{assets/p53_blue_gene_arch.png}
+
+  \vspace{0.2em}
+  {\scriptsize Иерархия: чип (4 CPU, 13{,}6 GF/s, 8 МБ EDRAM) $\rightarrow$ вычислительная карта (1 чип, 2 ГБ DDR) $\rightarrow$ плата узлов (32 чипа, 435 GF/s, 64 ГБ) $\rightarrow$ стойка (32 платы, 14 TF/s, 2 ТБ) $\rightarrow$ система (72 стойки, 1 PF/s, 144 ТБ). Источник: слайд 53.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 54
+\begin{frame}{Классическая эпоха --- 2008: IBM Roadrunner}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.61\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{IBM Roadrunner}:
+        \begin{itemize}
+          \small
+          \item процессоры \textbf{AMD Opteron} для ОС, сети и планирования и процессоры \textbf{PowerXCell} для вычислений;
+          \item уникальная \textbf{гибридная} архитектура, требовавшая специальной переработки всего ПО;
+          \item пиковая производительность: 1{,}7 PFLOPS;
+          \item стоимость \$133 млн, энергопотребление 2{,}35 МВт;
+          \item 1-е место в Top500 в 2008 г.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p54_roadrunner.png}
+
+      {\tiny IBM Roadrunner (слайд 54)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 55
+\begin{frame}{Roadrunner: первый петафлопсный суперкомпьютер}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \small
+      \begin{itemize}
+        \item Построен IBM и установлен в Los Alamos National Laboratory.
+        \item Первый гибридный суперкомпьютер.
+        \item 6480 процессоров AMD Opteron.
+        \item 12\,960 ускорителей IBM PowerXCell 8i.
+        \item Использовался для моделирования старения ядерного оружия и обеспечения его безопасности и надёжности.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p54_roadrunner.png}
+
+      \vspace{0.3em}
+      \small
+      2008 г. $\cdot$ 1{,}456 PFLOPS $\cdot$ \$100 млн
+
+      {\tiny Источник фото: слайды 54--55 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 56
+\begin{frame}{Классическая эпоха --- 2009: Cray Jaguar}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Cray Jaguar}:
+        \begin{itemize}
+          \small
+          \item классическая архитектура с 6-ядерными процессорами AMD;
+          \item 224\,256 ядер x86 AMD Opteron под управлением ОС Cray Linux Environment;
+          \item энергопотребление: 6{,}9 МВт;
+          \item 1-е место в Top500 в ноябре 2009 г. и июне 2010 г.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p56_jaguar.png}
+
+      {\tiny Cray Jaguar (слайд 56)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 57
+\begin{frame}{Blue Waters: устойчивая петафлопсная производительность}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \small
+      \begin{itemize}
+        \item Мощный суперкомпьютер университетского уровня.
+        \item Петафлопсная производительность при выполнении набора реальных прикладных программ.
+        \item Построен Cray в Иллинойсском университете.
+        \item Никогда не включался в список Top500.
+        \item 15\,\% машины --- гибридная часть: процессоры AMD и GPU NVIDIA.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p57_blue_waters.png}
+
+      \vspace{0.3em}
+      \small
+      2012 г. $\cdot$ 13{,}3 PFLOPS $\cdot$ \$188 млн
+
+      {\tiny Источник фото: слайд 57 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 58
+\begin{frame}{Две эпохи суперкомпьютеров}
+  \centering
+  \includegraphics[height=0.58\textheight,width=0.92\textwidth,keepaspectratio]{assets/p58_two_eras_chart.png}
+
+  \vspace{0.3em}
+  \raggedright\footnotesize
+  За эпохой Cray (машины с единой общей памятью) с 1983 г. последовало десятилетие перекрытия. В 1993 г. утвердилась эпоха мультикомпьютеров, когда TMC CM-5 достиг 60 GFLOPS, превзойдя самый быстрый многопроцессорный Cray с общей памятью.
+
+  {\tiny Источник графика: слайд 58 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 59
+\begin{frame}{Эпоха GPU (с 2010 г.)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+    \toprule
+    \textbf{Год} & \textbf{Название} & \textbf{Пиковая скорость} & \textbf{Место} \\
+    \midrule
+    2010 & Tianhe-1A & 2.57 PFLOPS & National Supercomputer Centre, Tianjin, China \\
+    2011 & Fujitsu K computer & 8.2 -- 10.5 PFLOPS & RIKEN Advanced Institute for Computational Science, Japan \\
+    2012 & IBM Sequoia & 20.1 PFLOPS & Lawrence Livermore Lab. USA \\
+    2013 & Tianhe-2 & 54.9 PFLOPS & National Super Computer Center in Guangzhou, China \\
+    2015 & Sunway TaihuLight & 125.4 PFLOPS & National Supercomputing Center in Wuxi, China \\
+    2018 & Summit & 187.6 PFLOPS & Oak Ridge National Lab, USA \\
+    2020 & Fugaku & 415.5 PFLOPS & RIKEN Center for Computational Science, Japan \\
+    2022 & Frontier & 1102 PFLOPS & Oak Ridge National Lab, USA \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 60
+\begin{frame}{Эпоха GPU --- 2010: Tianhe-1A}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Tianhe-1A}:
+        \begin{itemize}
+          \small
+          \item гибридная конструкция --- сочетание CPU и GPU;
+          \item процессоры Intel Xeon X5670 и графические ускорители Nvidia Tesla;
+          \item стоимость: \$88 млн;
+          \item энергопотребление: 4 МВт.
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{assets/p60_tianhe1a.png}
+
+      {\tiny Tianhe-1A (слайд 60)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 61
+\begin{frame}{Китайские суперкомпьютеры}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small Tianhe-1A}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p61_tianhe1a.png}
+      \vspace{0.2em}
+
+      {\scriptsize Топ-1 в 2010 г. $\cdot$ 2{,}5 PFLOPS}
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Гибридная архитектура (процессоры Intel Xeon и GPU NVIDIA M2050).
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small Tianhe-2}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p61_tianhe2.png}
+      \vspace{0.2em}
+
+      {\scriptsize Топ-1 в 2013--2015 гг. $\cdot$ 33{,}86 PFLOPS}
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Гибридная архитектура (Intel Xeon и сопроцессоры Intel Xeon Phi); стоимость \$390 млн.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \centering
+      \textbf{\small Sunway TaihuLight}
+      \vspace{0.2em}
+
+      \includegraphics[width=\textwidth,height=0.33\textheight,keepaspectratio]{assets/p61_taihu.png}
+      \vspace{0.2em}
+
+      {\scriptsize Топ-1 в 2016--2018 гг. $\cdot$ 93{,}01 PFLOPS}
+      \vspace{0.2em}
+
+      \raggedright\scriptsize
+      Построен на китайских 260-ядерных процессорах собственной разработки.
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  {\tiny Источник фото: слайд 61 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 62
+\begin{frame}{Эпоха GPU --- 2011--2012: Fujitsu K и IBM Sequoia}
+  \small
+  \begin{itemize}
+    \item \textbf{Fujitsu K (2011)}:
+    \begin{itemize}
+      \small
+      \item классическая конструкция --- без ускорителей;
+      \item 8-ядерные процессоры SPARC64 VIIIfx (2{,}0 ГГц);
+      \item энергопотребление: 12{,}6 МВт;
+      \item стоимость \$1{,}0 млрд плюс \$10 млн в год на эксплуатацию.
+    \end{itemize}
+    \vspace{0.3em}
+    \item \textbf{IBM Sequoia (2012)}:
+    \begin{itemize}
+      \small
+      \item классическая конструкция --- 98\,304 процессора IBM Power;
+      \item высокая энергоэффективность --- всего 7{,}9 МВт;
+      \item LINPACK: 81\,\% от пика (на слайде: LAPACK);
+      \item стоимость: \$97 млн.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 63
+\begin{frame}{«K Computer», Япония (\#1 Top500 в 2011 г.)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item Производитель: Fujitsu, Япония.
+        \item Пик (теория): 11{,}3 Pflop/s.
+        \item Тест Linpack: 10{,}5 Pflop/s (эффективность: 93\,\%).
+        \item Число стоек: 800+.
+        \item Процессор: SPARC64 VIIIfx, 2{,}0 GHz.
+        \item Число процессорных ядер: 705\,024.
+        \item Связь: Tofu, 6D mesh/torus.
+        \item Энергопотребление: 12{,}6 МВт.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=0.36\textwidth,height=0.25\textheight,keepaspectratio]{assets/p63_k_logo.png}
+      \hfill
+      \includegraphics[width=0.60\textwidth,height=0.25\textheight,keepaspectratio]{assets/p63_k_building.png}
+
+      \vspace{0.25em}
+      \includegraphics[width=0.28\textwidth,height=0.35\textheight,keepaspectratio]{assets/p63_k_rack.png}
+      \hfill
+      \includegraphics[width=0.68\textwidth,height=0.35\textheight,keepaspectratio]{assets/p63_k_bottom.png}
+
+      {\tiny Источник фото: слайд 63 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 64
+\begin{frame}{«K Computer», Япония --- инфраструктура}
+  \centering
+  \includegraphics[height=0.72\textheight,width=0.95\textwidth,keepaspectratio]{assets/p64_k_infrastructure.png}
+
+  \vspace{0.2em}
+  {\scriptsize Макет здания (вычислительный зал, системы питания и охлаждения) и сейсмоизоляционные опоры. Источник: слайд 64.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 65
+\begin{frame}{Компьютер «Sequoia», IBM BlueGene/Q, США (\#1 Top500, июнь 2012 г.)}
+  \centering
+  \includegraphics[height=0.33\textheight,width=0.90\textwidth,keepaspectratio]{assets/p65_sequoia_main.png}
+
+  \vspace{0.3em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{assets/p65_sequoia_details.png}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \small
+      \begin{itemize}
+        \item 1\,572\,864 ядра, IBM PowerPC A2 (64-bit), 1{,}6 GHz.
+        \item Связь между процессорами: 5-мерный тор.
+        \item Производительность: 16{,}32 Pflop/s.
+      \end{itemize}
+      \vspace{0.3em}
+      {\tiny Источник фото: слайд 65 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 66
+\begin{frame}{Эпоха GPU --- 2013--2015: Tianhe-2 и Sunway TaihuLight}
+  \small
+  \begin{itemize}
+    \item \textbf{Tianhe-2 (2013)}:
+    \begin{itemize}
+      \small
+      \item Intel Xeon Ivy Bridge + Intel Xeon Phi;
+      \item высокое энергопотребление: 17{,}8 МВт и лишь 62\,\% от пика;
+      \item стоимость: \$390 млн.
+    \end{itemize}
+    \vspace{0.3em}
+    \item \textbf{Sunway TaihuLight (2015*)}:
+    \begin{itemize}
+      \small
+      \item построен полностью на китайских микросхемах;
+      \item в 2 раза быстрее и в 3 раза энергоэффективнее, чем Tianhe-2;
+      \item меньшая мощность: 15{,}37 МВт и 75\,\% от пика.
+    \end{itemize}
+  \end{itemize}
+  \vspace{0.3em}
+  {\tiny * В рейтинге Top500 Sunway TaihuLight занял 1-е место в июне 2016 г.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 67
+\begin{frame}{Суперкомпьютер Sunway TaihuLight, Китай (\#1 Top500, 2016--2017 гг.)}
+  \centering
+  \includegraphics[height=0.28\textheight,width=0.45\textwidth,keepaspectratio]{assets/p67_taihu_hall.png}
+  \hspace{0.5em}
+  \includegraphics[height=0.28\textheight,width=0.45\textwidth,keepaspectratio]{assets/p67_taihu_layout.png}
+
+  \vspace{0.3em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{assets/p67_sw26010.png}
+    \end{column}
+    \begin{column}{0.63\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item 40\,960 вычислительных узлов, 40\,960 CPU (SW26010, 260 ядер).
+        \item Всего: 10\,649\,600 процессорных ядер.
+        \item Производительность: пик (теория) --- 125{,}4 Pflop/s; тест Linpack --- 93 Pflop/s (74\,\%).
+        \item Оперативная память = 1{,}31 Пбайт; HDD = 20 Пбайт.
+      \end{itemize}
+      {\tiny Источник фото: слайд 67 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 68
+\begin{frame}{Эпоха GPU --- 2018--2020: Summit и Fugaku}
+  \small
+  \begin{itemize}
+    \item \textbf{Summit (2018)}:
+    \begin{itemize}
+      \small
+      \item система IBM Power9 с графическими ускорителями Nvidia Volta;
+      \item энергоэффективная: 8{,}8 МВт и 65\,\% от пика (13{,}889 GFLOP/Вт);
+      \item стоимость: $\sim\$\,162$ млн.
+    \end{itemize}
+    \vspace{0.3em}
+    \item \textbf{Fugaku (2020)}:
+    \begin{itemize}
+      \small
+      \item Fujitsu на чипах ARM --- без ускорителей;
+      \item каждый узел = 1 процессор A64FX-48 (48 ядер);
+      \item LINPACK = 80\,\% от пика (на слайде: LAPACK), но мощность = 28{,}3 МВт;
+      \item стоимость: $\sim\$\,1$ млрд.
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 69
+\begin{frame}{Summit: система IBM на ускорителях}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \small
+      Каждый из 4608 узлов содержит:
+      \begin{itemize}
+        \item два 22-ядерных процессора POWER9;
+        \item шесть карт NVIDIA V100;
+        \item 600 ГБ когерентной памяти, доступной как CPU, так и GPU;
+        \item 800 ГБ энергонезависимой памяти;
+        \item соединение InfiniBand 200 Гбит/с.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p69_summit.png}
+
+      \vspace{0.3em}
+      \small
+      2019 г. $\cdot$ 148{,}6 PFLOPS $\cdot$ \$325 млн
+
+      {\tiny Источник фото: слайд 69 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 70
+\begin{frame}{Fugaku: у порога экзафлопсного класса}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \small
+      \begin{itemize}
+        \item Заявлен как первый экзафлопсный суперкомпьютер, хотя использует смешанную точность.
+        \item Построен в RIKEN Center for Computational Science.
+        \item Микропроцессор Fujitsu A64FX на базе ARM версии 8.2A.
+        \item Интерконнект Tofu с шестимерной тороидальной топологией.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/p70_fugaku.png}
+
+      \vspace{0.3em}
+      \small
+      2019 г. $\cdot$ 442{,}01 PFLOPS $\cdot$ \$1 млрд
+
+      {\tiny Источник фото: слайд 70 исходного курса.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 71
+\begin{frame}{Топ-1 (июнь 2023 --- июнь 2024): Frontier*}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item HPE Cray на CPU и GPU AMD.
+        \item AMD EPYC3 Milan (64 ядра) + 4 GPU на узел; 9472 узла в 74 стойках.
+        \item GPU AMD Radeon Instinct --- впервые \#1.
+        \item Теоретический пик = 2 EFLOPS, LINPACK = 55\,\% (на слайде: LAPACK).
+        \item Gigabit Ethernet и интерконнект Slingshot-11.
+        \item 62{,}68 GFLOP/Вт (\#1 в рейтинге Green500).
+        \item Стоимость $\sim\$\,600$ млн (\texttt{olcf.ornl.gov/frontier/}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{assets/p71_frontier.png}
+
+      {\tiny Frontier (слайд 71)}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  {\tiny * Frontier впервые возглавил Top500 в июне 2022 г.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 72
+\begin{frame}{Топ-1 (ноябрь 2024*): El Capitan}
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{HPE El Capitan} --- экзафлопсный суперкомпьютер в Lawrence Livermore National Laboratory (Ливермор, Калифорния, США).
+    \item Использует архитектуру \textbf{APU}: CPU и GPU объединены на одном кристалле с когерентным соединением.
+    \item Площадь 7500 кв.\,футов ($\approx 700~\text{м}^2$) --- около двух теннисных кортов.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \scriptsize
+      \begin{itemize}
+        \item 11\,136 узлов в стойках Cray EX с жидкостным охлаждением, по 4 чипа MI300A на узел (44\,544 устройства).
+        \item Всего: \textbf{11\,039\,616 ядер CPU и GPU} --- 43\,808 AMD EPYC «Genoa» (24 ядра, 1{,}8 ГГц; 1\,051\,392 ядра) и 43\,808 AMD Instinct MI300A (9\,988\,224 CU).
+        \item Коммутатор HPE Slingshot (64 порта, 12{,}8 Тбит/с), топология \textbf{Dragonfly} ($\le 3$ шагов).
+        \item Назначение: поддержка программы ядерного арсенала США (NNSA).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{assets/p72_el_capitan.png}
+
+      {\tiny El Capitan (слайд 72)}
+    \end{column}
+  \end{columns}
+  \vspace{0.15em}
+  {\tiny * Надпись «Nov 2024 -- now» на слайде историческая (в списке июня 2026 г. El Capitan на 2-м месте).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 73
+\begin{frame}{Тенденции развития}
+  \small
+  \begin{itemize}
+    \item Векторная обработка появилась, ушла и теперь возвращается.
+    \item Параллельная обработка осталась навсегда.
+    \item Гибридные архитектуры (CPU + GPU-ускоритель) становятся нормой.
+    \item Кластерные вычисления на массовых компонентах дают высокую производительность при умеренной цене --- с 1990-х гг. произошёл сдвиг от нишевых проприетарных компонентов к массовым.
+    \item Трудно задействовать множество процессоров в одной задаче --- нужны концепции параллельного программирования.
+    \item Многие аппаратные и программные идеи суперкомпьютеров теперь применяются в массовых CPU (Intel, AMD, ARM).
+    \item Требования к электропитанию стали критичными --- подъём «зелёных вычислений».
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 74
+\begin{frame}
+  \centering
+  \Huge Рейтинг суперкомпьютеров Top500
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 75
+\begin{frame}{Top500: тест LINPACK}
+  \small
+  \begin{itemize}
+    \item Тест \textbf{LINPACK} измеряет вычислительную мощность системы на операциях с плавающей точкой.
+    \item Предложен Джеком Донгаррой (Jack Dongarra).
+    \item Измеряет, как быстро компьютер решает плотную систему линейных уравнений $Ax = b$ размера $n \times n$ --- типичную инженерную задачу.
+    \item Производительность измеряется числом 64-битных операций с плавающей точкой (сложений и умножений) в секунду --- \textbf{FLOPS}.
+    \item Однако на реальных приложениях производительность системы, как правило, заметно ниже максимума, достигнутого на тесте LINPACK.
+    \item \texttt{https://top500.org/}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 76
+\begin{frame}{Топ-10 суперкомпьютеров (ноябрь 2021 г.): места 1--5}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.70cm}l>{\raggedright\arraybackslash}p{0.95cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    1 (1) & 442.010 / 537.212 & Fugaku & Super\-computer Fugaku & 158,976 $\times$ 48c Fujitsu A64FX @2.2 GHz & 0 & Tofu inter\-connect D & Fujitsu & RIKEN Center for Comp. Sci., Japan & 2020 & Linux (RHEL) \\
+    2 (2) & 148.600 / 200.795 & Summit & IBM Power System AC922 & 9,216 $\times$ 22c IBM POWER9 @3.07 GHz & 27,648 $\times$ 80 Nvidia Tesla V100 & InfiniBand EDR & IBM & Oak Ridge National Lab., USA & 2018 & Linux (RHEL 7.4) \\
+    3 (3) & 94.640 / 125.712 & Sierra & IBM Power System S922LC & 8,640 $\times$ 22c IBM POWER9 @3.1 GHz & 17,280 $\times$ 80 Nvidia Tesla V100 & InfiniBand EDR & IBM & Lawrence Livermore Lab., USA & 2018 & Linux (RHEL) \\
+    4 (4) & 93.015 / 125.436 & Sunway TaihuLight & Sunway MPP & 40,960 $\times$ 260c Sunway SW26010 @1.45 GHz & 0 & Sunway & NRCPC & National Supercomp. Center in Wuxi, China & 2016 & Linux (RaiseOS 2.0.5) \\
+    5 (5) & 64.590 / 89.795 & Perlmutter & HP & ? $\times$ ?-c AMD Epyc 7763 64c @2.45 GHz & ? $\times$ 108 Nvidia Ampere A100 & Slingshot-10 & HPE & NERSC, USA & 2021 & Linux (HPE Cray OS) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. Источник: слайд 76 исходного курса (Top500, ноябрь 2021 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 76
+\begin{frame}{Топ-10 суперкомпьютеров (ноябрь 2021 г.): места 6--10}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.70cm}l>{\raggedright\arraybackslash}p{0.95cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    6 (6) & 63.460 / 79.215 & Selene & Nvidia & 1,120 $\times$ 64c AMD Epyc 7742 @2.25 GHz & 4,480 $\times$ 108 Nvidia Ampere A100 & Mellanox HDR InfiniBand & Nvidia & Nvidia, USA & 2020 & Linux (Ubuntu 20.04.1) \\
+    7 (7) & 61.445 / 100.679 & Tianhe-2A & TH-IVB-FEP & 35,584 $\times$ 12c Intel Xeon E5-2692 v2 @2.2 GHz & 35,584 $\times$ Matrix-2000 128c & TH Express-2 & NUDT & National Supercomp. Center in Guangzhou, China & 2013 & Linux (Kylin) \\
+    8 (8) & 44.120 / 70.980 & JUWELS (booster) & BullSequana XH2000 & 1,872 $\times$ 24c AMD Epyc 7402 @2.8 GHz & 3,744 $\times$ 108 Nvidia Ampere A100 & Mellanox HDR InfiniBand & Atos & Forschungs\-zentrum Jülich, Germany & 2020 & Linux (CentOS) \\
+    9 (9) & 35.450 / 51.721 & HPC5 & Dell & 3,640 $\times$ ?-c Intel Xeon Gold 6252 @2.1 GHz & 7,280 $\times$ 80 Nvidia Tesla V100 & Mellanox HDR InfiniBand & Dell EMC & Eni, Italy & 2020 & Linux (CentOS 7) \\
+    10 (new) & 30.050 / 39.531 & Voyager-EUS2 & ND96AMSR\_ A100\_\-V4 & 5,280 $\times$ 48c AMD Epyc 7V12 @2.45 GHz & ? $\times$ Nvidia A100 & Mellanox HDR InfiniBand & Microsoft Azure & Azure East US 2, USA & 2021 & Linux (Ubuntu 18.04) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. Источник: слайд 76 исходного курса (Top500, ноябрь 2021 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 77
+\begin{frame}{Топ суперкомпьютеров (июнь 2023 г.): места 1--4}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.70cm}l>{\raggedright\arraybackslash}p{0.95cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    1 (--) & 1,194.00 / 1,679.82 & Frontier & HPE Cray EX235a & 561,664 (8,776 $\times$ 64c EPYC 64C @2.0 GHz) & 36,992 $\times$ 220 AMD Instinct MI250X & Slingshot-11 & HPE & Oak Ridge National Lab., USA & 2023 & Linux (HPE Cray OS--SUSE) \\
+    2 (--) & 442.010 / 537.212 & Fugaku & Super\-computer Fugaku & 7,630,848 (158,976 $\times$ 48c A64FX @2.2 GHz) & 158,976 $\times$ Fujitsu A64FX & Tofu inter\-connect D & Fujitsu & RIKEN Center for Comp. Sci., Japan & 2020 & Linux (RHEL) \\
+    3 (--) & 309.10 / 428.70 & LUMI & HPE Cray EX235a & 150,528 (2,352 $\times$ 64c EPYC 64C @2.0 GHz) & 9,408 $\times$ 220 AMD Instinct MI250X & Slingshot-11 & HPE & EuroHPC JU, Kajaani, Finland & 2022 & Linux (HPE Cray OS--SUSE) \\
+    4 (--) & 238.70 / 304.47 & Leonardo & BullSequana XH2000 & 110,592 (3,456 $\times$ 32c Xeon Plat. 8358 @2.6 GHz) & 15,872 $\times$ 108 Nvidia Ampere A100 & Nvidia HDR100 InfiniBand & Atos & EuroHPC JU, Bologna, Italy & 2023 & Linux \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. Источник: слайд 77 исходного курса (Top500, июнь 2023 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 77
+\begin{frame}{Топ суперкомпьютеров (июнь 2023 г.): места 5--7*}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.70cm}l>{\raggedright\arraybackslash}p{0.95cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    5 (--) & 148.600 / 200.795 & Summit & IBM Power System AC922 & 202,752 (9,216 $\times$ 22c POWER9 @3.07 GHz) & 27,648 $\times$ 80 Nvidia Tesla V100 & InfiniBand EDR & IBM & Oak Ridge National Lab., USA & 2018 & Linux (RHEL 7.4) \\
+    6 (--) & 94.640 / 125.712 & Sierra & IBM Power System S922LC & 190,080 (8,640 $\times$ 22c POWER9 @3.1 GHz) & 17,280 $\times$ 80 Nvidia Tesla V100 & InfiniBand EDR & IBM & Lawrence Livermore Lab., USA & 2018 & Linux (RHEL) \\
+    7 (--) & 93.015 / 125.436 & Sunway TaihuLight & Sunway MPP & 10,649,600 (40,960 $\times$ 260c SW26010 @1.45 GHz) & 0 & Sunway & NRCPC & National Supercomp. Center in Wuxi, China & 2016 & Linux (RaiseOS 2.0.5) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. * На исходном слайде 77 видны только первые 7 строк таблицы Top500 (июнь 2023 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 78
+\begin{frame}{Топ суперкомпьютеров (июнь 2024 г.): места 1--4}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.2pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.10cm}>{\raggedright\arraybackslash}p{1.05cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.35cm}l>{\raggedright\arraybackslash}p{0.90cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Всего ядер} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    1 (=) & 1,206.00 / 1,714.81 & Frontier & HPE Cray EX235a & 561,664 (8,776 $\times$ 64c Opt. 3rd Gen EPYC 64C @2.0 GHz) & 36,992 $\times$ 220 AMD Instinct MI250X & 8,699,904 & Slingshot-11 & HPE & Oak Ridge National Lab., USA & 2022 & Linux (HPE Cray OS--SUSE) \\
+    2 ($\uparrow$) & 1,012.00 / 1,980.01 & Aurora & HPE Cray EX & 1,104,896 (21,248 $\times$ 52c Intel Xeon Max 9470 @2.4 GHz) & 63,744 $\times$ 128 Intel Max 1550 & 9,264,128 & Slingshot-11 & HPE & Argonne National Lab., USA & 2023 & Linux (HPE Cray OS--SUSE) \\
+    3 (=) & 561.20 / 846.84 & Eagle & Microsoft NDv5 & 172,800 (3,600 $\times$ 48c Intel Xeon Plat. 8480C @2.0 GHz) & 14,400 $\times$ 132 Nvidia Hopper H100 & 2,073,600 & NVIDIA Infini\-band NDR & Microsoft & Microsoft, USA & 2023 & Linux (Ubuntu 22.04) \\
+    4 (=) & 442.01 / 537.21 & Fugaku & Super\-computer Fugaku & 7,630,848 (158,976 $\times$ 48c Fujitsu A64FX @2.2 GHz) & -- & 7,630,848 & Tofu inter\-connect D & Fujitsu & RIKEN Center for Comp. Sci., Japan & 2020 & Linux (RHEL) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. Источник: слайд 78 исходного курса (Top500, июнь 2024 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 78
+\begin{frame}{Топ суперкомпьютеров (июнь 2024 г.): места 5--8}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.2pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.10cm}>{\raggedright\arraybackslash}p{1.05cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{1.35cm}l>{\raggedright\arraybackslash}p{0.90cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Имя} & \textbf{Модель} & \textbf{Ядра CPU} & \textbf{Ускоритель} & \textbf{Всего ядер} & \textbf{Сеть} & \textbf{Вендор} & \textbf{Площадка} & \textbf{Год} & \textbf{ОС} \\
+    \midrule
+    5 (=) & 379.70 / 531.51 & LUMI & HPE Cray EX235a & 186,624 (2,916 $\times$ 64c Opt. 3rd Gen EPYC 64C @2.0 GHz) & 11,664 $\times$ 220 AMD Instinct MI250X & 2,752,704 & Slingshot-11 & HPE & EuroHPC JU, Kajaani, Finland & 2022 & Linux (HPE Cray OS--SUSE) \\
+    6 (new) & 270.00 / 353.75 & Alps & HPE Cray EX254n & 460,800 (6,400 $\times$ 72-Arm Neoverse V2 Nvidia Grace @3.1 GHz) & 6,400 $\times$ 132 Nvidia Grace Hopper GH200 & 1,305,600 & Slingshot-11 & HPE & CSCS, Switzerland & 2024 & Linux (HPE Cray OS--SUSE) \\
+    7 ($\downarrow$) & 241.20 / 306.31 & Leonardo & BullSequana XH2000 & 110,592 (3,456 $\times$ 32c Xeon Plat. 8358 @2.6 GHz) & 15,872 $\times$ 108 Nvidia Ampere A100 & 1,824,768 & NVIDIA HDR200 Infini\-band & Atos & EuroHPC JU, Bologna, Italy & 2023 & Linux (RHEL 8) \\
+    8 ($\uparrow$) & 175.30 / 249.44 & Mare\-Nostrum 5 ACC & BullSequana XH3000 & 89,600 (2,240 $\times$ 40c Intel Xeon Plat. 8460Y @2.3 GHz) & 4,480 $\times$ 132 Nvidia Hopper H100 & 663,040 & Infini\-band NDR200 & Atos & EuroHPC JU, Barcelona, Spain & 2023 & Linux (RedHat 9.1) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS. * На исходном слайде 78 видны первые 8 строк таблицы Top500 (июнь 2024 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 79
+\begin{frame}{Топ-10 суперкомпьютеров (июнь 2025 г.): места 1--5}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{1.05cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{2.70cm}l>{\raggedright\arraybackslash}p{1.65cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Название} & \textbf{Модель} & \textbf{Процессор} & \textbf{Сеть} & \textbf{Произв.} & \textbf{Размещение, страна, год} & \textbf{МВт} & \textbf{ОС} \\
+    \midrule
+    1 & 1742,00 / 2746,38 & El Capitan & HPE Cray EX255a & EPYC 24C & Slingshot-11 & HPE & Ливерморская нац. лаб., США, 2024 & 29,6 & Linux (TOSS) \\
+    2 & 1353,00 / 2055,72 & Frontier & HPE Cray EX235a & EPYC 64C & Slingshot-11 & HPE & Ок-Риджская нац. лаб., США, 2022 & 24,6 & Linux (Cray Linux Environment) \\
+    3 & 1012,00 / 1980,01 & Aurora & HPE Cray EX & Xeon Max 9470 & Slingshot-11 & HPE & Аргоннская нац. лаб., США, 2023 & 38,7 & Linux (SUSE Linux Enterprise Server 15 SP4) \\
+    4 & 793.40 / 930.00 & JUPITER Booster & BullSequana XH3000 & GH Superchip 72C & NVIDIA InfiniBand NDR200 & Atos & EuroHPC JU, ЕС, Юлихский ИЦ, Юлих, Германия, 2025 & 13,1 & Linux (RHEL) \\
+    5 & 561,20 / 846,84 & Eagle & Microsoft NDv5 & Xeon Platinum 8480C & NVIDIA InfiniBand NDR & Microsoft & Microsoft, США, 2023 & 9,3 & Linux (Ubuntu) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS; мощность — в МВт. Источник: слайд 79 исходного курса (Top500, июнь 2025 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 79
+\begin{frame}{Топ-10 суперкомпьютеров (июнь 2025 г.): места 6--10}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabular}{@{}l>{\raggedright\arraybackslash}p{1.05cm}>{\raggedright\arraybackslash}p{1.15cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.30cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.00cm}>{\raggedright\arraybackslash}p{2.70cm}l>{\raggedright\arraybackslash}p{1.65cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Rmax / Rpeak} & \textbf{Название} & \textbf{Модель} & \textbf{Процессор} & \textbf{Сеть} & \textbf{Произв.} & \textbf{Размещение, страна, год} & \textbf{МВт} & \textbf{ОС} \\
+    \midrule
+    6 & 477,90 / 606,97 & HPC6 & HPE Cray EX235a & EPYC 64C & Slingshot-11 & HPE & ЕС, Eni, Феррера-Эрбоньоне, Италия, 2024 & 8,5 & Linux (RHEL 8.9) \\
+    7 & 442,010 / 537,212 & Фугаку & Фугаку & Fujitsu A64FX & Tofu inter\-connect D & Fujitsu & Институт физ.-хим. исследований, Япония, 2020 & 29,9 & Linux (RHEL) \\
+    8 & 434,90 / 574,84 & Alps & HPE Cray EX254n & NVIDIA Grace 72C & Slingshot-11 & HPE & CSCS, Швейцария, 2024 & 7,1 & Linux (Cray Linux Environment) \\
+    9 & 379,70 / 531,51 & LUMI & HPE Cray EX235a & EPYC 64C & Slingshot-11 & HPE & EuroHPC JU, ЕС, CSC, Каяани, Финляндия, 2022 & 7,1 & Linux (Cray Linux Environment) \\
+    10 & 241,20 / 306,31 & Leonardo & BullSequana XH2000 & Xeon Platinum & NVIDIA HDR100 Infiniband & Atos & EuroHPC JU, ЕС, CINECA, Казалеккьо-ди-Рено, Италия, 2022* & 7,5 & Linux (RHEL 8) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Rmax и Rpeak указаны в PFLOPS; мощность — в МВт. * В исходной таблице июня 2025 г. для Leonardo указан 2022 г. (в таблицах 2023--2024 гг. — 2023 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 80
+\begin{frame}{Российские системы в Top500 (июнь 2024 г.)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}r>{\raggedright\arraybackslash}p{6.5cm}rrrc@{}}
+    \toprule
+    \textbf{Место} & \textbf{Система} & \textbf{Ядра} & \textbf{Rmax} & \textbf{Rpeak} & \textbf{Мощность} \\
+    & & & \textbf{(PFLOP/s)} & \textbf{(PFLOP/s)} & \textbf{(кВт)} \\
+    \midrule
+    42 & \textbf{Chervonen\-kis} -- YANDEX Y4N-GA1-TY25-ZB0, AMD EPYC 7702 64C 2GHz, NVIDIA A100 80GB, Infiniband, YANDEX, NVIDIA (Yandex) & 193,440 & 21.53 & 29.42 & -- \\
+    \addlinespace[0.3em]
+    69 & \textbf{Galushkin} -- YANDEX Y4N-GA1-TY25-ZB0, AMD EPYC 7702 64C 2GHz, NVIDIA A100 80GB, Infiniband, YANDEX, NVIDIA (Yandex) & 134,912 & 16.02 & 20.64 & -- \\
+    \addlinespace[0.3em]
+    79 & \textbf{Lyapunov} -- Inspur NF5488A5, AMD EPYC 7662 64C 2GHz, NVIDIA A100 40GB, Infiniband, NVIDIA, Inspur (Yandex) & 130,944 & 12.81 & 20.03 & -- \\
+    \addlinespace[0.3em]
+    83 & \textbf{Christofari Neo} -- NVIDIA DGX A100, AMD EPYC 7742 64C 2.25GHz, NVIDIA A100 80GB, Infiniband, Nvidia (SberCloud, Russia) & 98,208 & 11.95 & 14.91 & -- \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5em}
+  \raggedright{\footnotesize В источнике (Top500, июнь 2024 г., слайд 80) данные о потребляемой мощности для этих систем не указаны.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 81
+\begin{frame}{Рост суперкомпьютеров (исторические данные Top500)}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{assets/p81_top500_growth.png}
+
+  \vspace{0.3em}
+  \raggedright{\footnotesize Кривые в логарифмическом масштабе (GFLOPS по годам): \textbf{Sum} — суммарная производительность всех 500 систем, \textbf{Top} — лидер списка (\#1), \textbf{\#500} — нижняя граница списка. Источник: Top500 historical data (слайд 81).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 82
+\begin{frame}{Семейства процессоров в рейтинге Top500}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.74\textheight,keepaspectratio]{assets/p82_processor_families.png}
+
+  \vspace{0.3em}
+  \raggedright{\footnotesize Число систем по семействам процессоров (не суммарная производительность FLOP/s). Источник: слайд 82 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 83
+\begin{frame}{Операционные системы в рейтинге Top500}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.74\textheight,keepaspectratio]{assets/p83_os_families.png}
+
+  \vspace{0.3em}
+  \raggedright{\footnotesize Доля семейств операционных систем (\%) в списке Top500 по годам. Источник: слайд 83 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 84
+\begin{frame}{Распределение суперкомпьютеров Top500 по странам (июнь 2024 г.)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \textbf{Страна или территория} & \textbf{Системы} \\
+        \midrule
+        США (United States) & 171 \\
+        Китай (China) & 80 \\
+        Германия (Germany) & 40 \\
+        Япония (Japan) & 29 \\
+        Франция (France) & 24 \\
+        Великобритания (United Kingdom) & 16 \\
+        Южная Корея (South Korea) & 13 \\
+        Италия (Italy) & 11 \\
+        Канада (Canada) & 10 \\
+        Нидерланды (Netherlands) & 9 \\
+        Саудовская Аравия (Saudi Arabia) & 8 \\
+        Польша (Poland) & 8 \\
+        Бразилия (Brazil) & 8 \\
+        Швеция (Sweden) & 7 \\
+        Россия (Russia) & 7 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \scriptsize
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \textbf{Страна или территория} & \textbf{Системы} \\
+        \midrule
+        Тайвань (Taiwan) & 6 \\
+        Швейцария (Switzerland) & 5 \\
+        Австралия (Australia) & 5 \\
+        Норвегия (Norway) & 5 \\
+        Индия (India) & 4 \\
+        Ирландия (Ireland) & 4 \\
+        Финляндия (Finland) & 3 \\
+        Испания (Spain) & 3 \\
+        Чехия (Czechia) & 3 \\
+        Сингапур (Singapore) & 3 \\
+        Люксембург (Luxembourg) & 2 \\
+        ОАЭ (United Arab Emirates) & 2 \\
+        Болгария (Bulgaria) & 2 \\
+        Словения (Slovenia) & 2 \\
+        Австрия (Austria) & 2 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3em}
+  \raggedright{\footnotesize Показано число систем в списке Top500 (не суммарная производительность). Источник: слайд 84 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 85
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\Huge\bfseries\color{structure.fg} Тесты и рейтинги}
+
+    \vspace{0.6em}
+    {\Large (помимо Top500)}
+  \end{center}
+  \vfill
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 86
+\begin{frame}{HPCG}
+  \footnotesize
+  \begin{itemize}
+    \item \textbf{HPCG} (High Performance Conjugate Gradient) — тест на основе метода сопряжённых градиентов.
+    \item Создан как дополнение к тесту High Performance LINPACK (HPL).
+    \item Нагружает вычислениями и обращениями к памяти, характерными для широкого класса важных приложений, стимулируя разработчиков вкладываться в возможности, влияющие на их реальную производительность.
+    \item Представляет собой законченную самостоятельную программу, измеряющую базовые операции в едином коде:
+      \begin{itemize}
+        \footnotesize
+        \item умножение разреженной матрицы на вектор;
+        \item векторные обновления;
+        \item глобальные скалярные произведения;
+        \item локальный симметричный сглаживатель Гаусса -- Зейделя;
+        \item разреженное треугольное решение (в составе сглаживателя Гаусса -- Зейделя).
+      \end{itemize}
+    \item Управляется многосеточным предобусловленным алгоритмом сопряжённых градиентов на вложенном наборе грубых сеток.
+    \item Эталонная реализация написана на C++ с поддержкой MPI и OpenMP.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 87
+\begin{frame}{Рейтинг HPCG (июнь 2023 г.)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{6.6cm}rrr@{}}
+    \toprule
+    \textbf{HPCG} & \textbf{Top500} & \textbf{Система} & \textbf{Ядра} & \textbf{Rmax} & \textbf{HPCG} \\
+    \textbf{\#} & \textbf{\#} & & & \textbf{(PFLOP/s)} & \textbf{(TFLOP/s)} \\
+    \midrule
+    1 & 2 & \textbf{Supercomputer Fugaku} -- Fujitsu A64FX 48C 2.2GHz, Tofu interconnect D, Fujitsu (RIKEN CCS, Japan) & 7,630,848 & 442.01 & 16004.50 \\
+    \addlinespace[0.25em]
+    2 & 1 & \textbf{Frontier} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (DOE/SC/ORNL, USA) & 8,699,904 & 1,194.00 & 14054.00 \\
+    \addlinespace[0.25em]
+    3 & 3 & \textbf{LUMI} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (EuroHPC/CSC, Finland) & 2,220,288 & 309.10 & 3408.47 \\
+    \addlinespace[0.25em]
+    4 & 4 & \textbf{Leonardo} -- BullSequana XH2000, Xeon Plat. 8358 32C 2.6GHz, NVIDIA A100 SXM4 64 GB, Quad-rail NVIDIA HDR100 Infiniband, Atos (EuroHPC/CINECA, Italy) & 1,824,768 & 238.70 & 3113.94 \\
+    \addlinespace[0.25em]
+    5 & 5 & \textbf{Summit} -- IBM Power System AC922, IBM POWER9 22C 3.07GHz, NVIDIA Volta GV100, Dual-rail Mellanox EDR Infiniband, IBM (DOE/SC/ORNL, USA) & 2,414,592 & 148.60 & 2925.75 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Источник: слайд 87 исходного курса (HPCG, июнь 2023 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 88
+\begin{frame}{Рейтинг HPCG (июнь 2024 г.)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{6.6cm}rrr@{}}
+    \toprule
+    \textbf{HPCG} & \textbf{Top500} & \textbf{Система} & \textbf{Ядра} & \textbf{Rmax} & \textbf{HPCG} \\
+    \textbf{\#} & \textbf{\#} & & & \textbf{(PFLOP/s)} & \textbf{(TFLOP/s)} \\
+    \midrule
+    1 & 4 & \textbf{Supercomputer Fugaku} -- Supercomputer Fugaku, A64FX 48C 2.2GHz, Tofu interconnect D, Fujitsu (RIKEN CCS, Japan) & 7,630,848 & 442.01 & 16004.50 \\
+    \addlinespace[0.2em]
+    2 & 1 & \textbf{Frontier} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (DOE/SC/ORNL, USA) & 8,699,904 & 1,206.00 & 14054.00 \\
+    \addlinespace[0.2em]
+    3 & 2 & \textbf{Aurora} -- HPE Cray EX, Intel Exascale Compute Blade, Xeon CPU Max 9470 52C 2.4GHz, Intel Data Center GPU Max, Slingshot-11, Intel (DOE/SC/ANL, USA) & 9,264,128 & 1,012.00 & 5612.60 \\
+    \addlinespace[0.2em]
+    4 & 5 & \textbf{LUMI} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (EuroHPC/CSC, Finland) & 2,752,704 & 379.70 & 4586.95 \\
+    \addlinespace[0.2em]
+    5 & 6 & \textbf{Alps} -- HPE Cray EX254n, NVIDIA Grace 72C 3.1GHz, NVIDIA GH200 Superchip, Slingshot-11, HPE (CSCS, Switzerland) & 1,305,600 & 270.00 & 3671.32 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Источник: слайд 88 исходного курса (HPCG, июнь 2024 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 89
+\begin{frame}{Green500}
+  \begin{itemize}
+    \item \textbf{Green500} — выходящий два раза в год рейтинг суперкомпьютеров из списка Top500 по энергетической эффективности.
+    \vspace{0.6em}
+    \item Рейтинг измеряет производительность на ватт с использованием того же теста High Performance LINPACK (HPL) с числами двойной точности, что и в Top500.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 90
+\begin{frame}{Рейтинг Green500 (ноябрь 2021 г.)}
+  \centering
+  \includegraphics[height=0.22\textheight]{assets/p90_green500_logo.png}
+
+  \vspace{0.6em}
+  \small
+  \begin{tabular}{@{}rlllr@{}}
+    \toprule
+    \textbf{№} & \textbf{Страна} & \textbf{Суперкомпьютер} & \textbf{Архитектура} & \textbf{Гфлопс/ватт} \\
+    \midrule
+    1 & Япония & MN-3 & XEON & 39.379 \\
+    2 & Корея & SSC-21 Scalable Module & EPYC+A100 & 33.983 \\
+    3 & США & Tethys & EPYC+A100 & 31.538 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \raggedright{\footnotesize Источник: \url{https://top500.org/lists/green500/} (слайд 90 исходного курса, ноябрь 2021 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 91
+\begin{frame}{Рейтинг Green500 (июнь 2023 г.)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{4.0cm}rrrr@{}}
+    \toprule
+    \textbf{Green500} & \textbf{Top500} & \textbf{Система} & \textbf{Ядра} & \textbf{Rmax} & \textbf{Мощность} & \textbf{Эффективность} \\
+    \textbf{\#} & \textbf{\#} & & & \textbf{(PFLOP/s)} & \textbf{(кВт)} & \textbf{(GFLOP/s/Вт)} \\
+    \midrule
+    1 & 255 & \textbf{Henri} -- ThinkSystem SR670 V2, Intel Xeon Plat. 8362 32C 2.8GHz, NVIDIA H100 80GB PCIe, Infiniband HDR, Lenovo (Flatiron Institute, USA) & 8,288 & 2.88 & 44 & 65.396 \\
+    \addlinespace[0.3em]
+    2 & 34 & \textbf{Frontier TDS} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (DOE/SC/ORNL, USA) & 120,832 & 19.20 & 309 & 62.684 \\
+    \addlinespace[0.3em]
+    3 & 12 & \textbf{Adastra} -- HPE Cray EX235a, AMD Opt. 3rd Gen EPYC 64C 2GHz, AMD Instinct MI250X, Slingshot-11, HPE (GENCI-CINES, France) & 319,072 & 46.10 & 921 & 58.021 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  \raggedright{\tiny Источник: слайд 91 исходного курса (Green500, июнь 2023 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 92
+\begin{frame}{Рейтинг Green500 (июнь 2024 г.)}
+  \centering
+  \tiny
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}rr>{\raggedright\arraybackslash}p{5.2cm}rrrr@{}}
+    \toprule
+    \textbf{Green500} & \textbf{Top500} & \textbf{Система} & \textbf{Ядра} & \textbf{Rmax} & \textbf{Мощность} & \textbf{Эффективность} \\
+    \textbf{\#} & \textbf{\#} & & & \textbf{(PFLOP/s)} & \textbf{(кВт)} & \textbf{(GFLOP/s/Вт)} \\
+    \midrule
+    1 & 189 & \textbf{JEDI} -- BullSequana XH3000, Grace Hopper Superchip 72C 3GHz, NVIDIA GH200 Superchip, Quad-Rail NVIDIA InfiniBand NDR200, ParTec/EVIDEN (EuroHPC/FZJ, Germany) & 19,584 & 4.50 & 67 & 72.733 \\
+    \addlinespace[0.25em]
+    2 & 128 & \textbf{Isambard-AI phase 1} -- HPE Cray EX254n, NVIDIA Grace 72C 3.1GHz, NVIDIA GH200 Superchip, Slingshot-11, HPE (University of Bristol, UK) & 34,272 & 7.42 & 117 & 68.835 \\
+    \addlinespace[0.25em]
+    3 & 55 & \textbf{Helios GPU} -- HPE Cray EX254n, NVIDIA Grace 72C 3.1GHz, NVIDIA GH200 Superchip, Slingshot-11, HPE (Cyfronet, Poland) & 89,760 & 19.14 & 317 & 66.948 \\
+    \addlinespace[0.25em]
+    4 & 328 & \textbf{Henri} -- ThinkSystem SR670 V2, Intel Xeon Plat. 8362 32C 2.8GHz, NVIDIA H100 80GB PCIe, Infiniband HDR, Lenovo (Flatiron Institute, USA) & 8,288 & 2.88 & 44 & 65.396 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\tiny Источник: слайд 92 исходного курса (Green500, июнь 2024 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 93
+\begin{frame}{Энергопотребление вокруг нас}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.72\textheight,keepaspectratio]{assets/p93_power_consumption.png}
+
+  \vspace{0.4em}
+  \raggedright{\footnotesize Логарифмическая шкала (Вт): от смартфона (1,5 Вт) и мозга человека (20 Вт) к суперкомпьютеру Tianhe-2 (24 МВт) и ускорителю БАК в ЦЕРН (180 МВт). Источник: слайд 93 исходного курса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 94
+\begin{frame}{Рейтинг Graph500 (ноябрь 2021 г.)}
+  \centering
+  \includegraphics[height=0.18\textheight]{assets/p94_graph500_logo.png}
+
+  \vspace{0.3em}
+  \raggedright{\small Поиск в ширину (BFS):}
+  \vspace{0.2em}
+
+  \centering
+  \small
+  \begin{tabular}{@{}rlllr@{}}
+    \toprule
+    \textbf{№} & \textbf{Страна} & \textbf{Суперкомпьютер} & \textbf{Архитектура} & \textbf{GTEPS} \\
+    \midrule
+    1 & Япония & Fugaku & A64FX & 102956 \\
+    2 & Китай & Sunway TaihuLight & Shenwei & 23756 \\
+    3 & Япония & Odyssey & A64FX & 16118 \\
+    4 & Япония & TOKI-SORA & PRIMEHPC FX1000 & 10813 \\
+    6* & США & Summit & POWER9 (без GPU) & 7666 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \raggedright{\footnotesize TEPS — traversed edges per second (пройденных рёбер в секунду). * В оригинале позиция 5 пропущена. Источник: \url{https://graph500.org/} (слайд 94).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 95
+\begin{frame}{Рейтинг IO500 (ноябрь 2021 г.)}
+  \centering
+  \includegraphics[height=0.16\textheight]{assets/p95_io500_logo.png}
+
+  \vspace{0.6em}
+  \small
+  \begin{tabular}{@{}rlllr@{}}
+    \toprule
+    \textbf{№} & \textbf{Институт} & \textbf{Система} & \textbf{ФС} & \textbf{Результат} \\
+    \midrule
+    1 & Pengcheng Lab. & Cloudbrain-II & MadFS & 36850.40 \\
+    2 & Huawei HPDA Lab. & Athena & OceanFS & 2395.03 \\
+    3 & Olympus Lab. & OceanStor Pacific & OceanFS & 2298.69 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \raggedright{\footnotesize Источник: \url{https://io500.org/} (слайд 95 исходного курса, ноябрь 2021 г.).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec01-02.pdf
+% source-page: 96
+\begin{frame}{Источники}
+  \begin{itemize}
+    \item Рейтинги Top500 и Green500: \url{http://www.top500.org}
+  \end{itemize}
+\end{frame}
+
+\end{document}
