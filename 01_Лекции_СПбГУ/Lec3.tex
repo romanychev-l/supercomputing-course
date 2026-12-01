@@ -1,0 +1,460 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{fontspec}
+\usepackage{babel}
+\babelprovide[import, main]{russian}
+\babelfont{rm}{Noto Serif}
+\babelfont{sf}{Noto Sans}
+\babelfont{tt}{Noto Sans Mono}
+
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds,decorations.pathreplacing}
+
+\definecolor{primary}{RGB}{24,78,119}
+\definecolor{accent}{RGB}{217,95,2}
+\definecolor{softbg}{RGB}{242,246,250}
+\definecolor{boxorange}{RGB}{248,203,173}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=primary,
+  citecolor=primary
+}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{6pt}\noindent\colorbox{primary!8}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{3pt}\textbf{\color{primary}#1:}\hspace{0.5em}#2\vspace{3pt}%
+    }%
+  }\vspace{6pt}%
+}
+
+\title{\textbf{\color{primary}Введение в суперкомпьютерные вычисления}\\
+\large Параллельные и распределённые вычисления. Базовые концепции (Лекция 3)}
+\author{Владимир Владиславович Корхов\\
+\small доцент каф. КММС СПбГУ (\texttt{v.korkhov@spbu.ru})}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Базовые концепции параллельных и распределённых вычислений}
+
+\subsection{Что это и зачем?}
+\takeaway{Миссия технологий параллельных и распределённых вычислений}{
+Организация эффективного взаимодействия между несколькими функциональными устройствами, решающими общую задачу.
+}
+
+\textbf{Определение параллельных вычислений:}
+Под \emph{параллельными вычислениями} понимаются процессы решения задач, в которых в один и тот же момент времени могут выполняться одновременно несколько вычислительных операций. При этом:
+\begin{itemize}
+  \item Одновременно выполняемые операции должны быть направлены на решение \textbf{общей задачи}.
+  \item Параллельные вычисления следует отличать от многозадачных (многопрограммных) режимов работы последовательных ЭВМ.
+\end{itemize}
+
+\subsection{Сравнение параллельных и распределённых вычислений}
+\begin{itemize}
+  \item \textbf{Параллельные вычисления}: оборудование находится, как правило, в одном физическом месте; узлы тесно соединены между собой, и все параметры их работы заранее известны.
+  \item \textbf{Распределённые вычисления}: нет тесной постоянной связи между узлами; они распределены по некоторой территории, а параметры работы системы динамичны и не всегда известны.
+\end{itemize}
+
+\subsection{Типы многопроцессорных систем и необходимость параллелизма}
+Наиболее распространённые типы многопроцессорных вычислительных систем:
+\begin{enumerate}
+  \item Системы высокой надёжности (fault-tolerant / high-availability systems).
+  \item Системы для высокопроизводительных вычислений (\emph{High-Performance Computing, HPC}).
+  \item Системы для высокопоточных вычислений --- вычислений с высокой пропускной способностью (\emph{High-Throughput Computing, HTC}).
+\end{enumerate}
+
+\textbf{Причины стратегического перехода к параллельным системам:}
+\begin{itemize}
+  \item \textbf{Опережение потребностей вычислений над быстродействием существующих систем} (например, задачи класса \emph{Grand Challenges}): моделирование климата, генная инженерия, проектирование интегральных схем, анализ загрязнения окружающей среды, создание лекарственных препаратов и др.
+  \item \textbf{Теоретическая ограниченность} роста производительности последовательных компьютеров (пределы скорости света, тепловыделения и миниатюризации).
+  \item \textbf{Резкое снижение стоимости} многопроцессорных (параллельных) вычислительных систем благодаря серийным компонентам.
+\end{itemize}
+
+\subsection{Задачи класса «Grand Challenges» и Federal Plan for High-End Computing}
+Термин \textbf{Grand Challenges} возник в научной политике США в конце 1980-х годов для финансирования исследований в области высокопроизводительных вычислений и коммуникаций (отчасти в ответ на японский 10-летний проект компьютеров пятого поколения).
+\begin{itemize}
+  \item \emph{Grand Challenge} --- это фундаментальная проблема науки или техники с широким спектром применений, решение которой становится возможным благодаря применению высокопроизводительных вычислительных ресурсов, доступных в ближайшем будущем.
+  \item \textbf{Ключевые направления Grand Challenges}: предсказание погоды, климата и глобальных изменений в атмосфере; науки о материалах; построение полупроводниковых приборов; сверхпроводимость; структурная биология; разработка фармацевтических препаратов; генетика; гидро- и газодинамика.
+  \item \textbf{Federal Plan for High-End Computing (OSTP, 10 мая 2004 г.)} выделил приоритетные области, где применение суперкомпьютеров даёт увеличение потенциального выхода в 100--1000 раз: физика, нанонаука (nano-science), аэронавтика, науки о жизни (биология, медицина), национальная безопасность, науки о Земле и атмосфере, энергетика и окружающая среда.
+\end{itemize}
+
+\section{Векторные, параллельные и конвейерные вычисления}
+
+\begin{itemize}
+  \item \textbf{Параллельные компьютеры}: компьютеры, составленные из ряда параллельно работающих вычислительных модулей.
+  \item \textbf{Векторные компьютеры}: компьютеры, в которых есть аппаратная реализация работы с наборами данных (векторами).
+\end{itemize}
+
+\subsection{Схема векторных вычислений}
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  cell/.style={rectangle, draw=black, thick, minimum width=1.15cm, minimum height=0.7cm, font=\small},
+  arr/.style={->, >=Stealth, line width=2pt, draw=accent!90!black}
+]
+  \node[font=\Large\bfseries] at (-1.5, 0.7) {$\vec{a}$};
+  \node[font=\Large\bfseries] at (-1.5, -0.3) {$\vec{b}$};
+  \draw[arr] (-2.2, 0.4) -- (-0.8, 0.4);
+  \draw[arr] (-2.2, -0.1) -- (-0.8, -0.1);
+  \node[circle, draw=black, thick, minimum size=0.6cm, font=\Large] at (-0.4, 0.15) {$+$};
+
+  \foreach \i in {1,...,7} {
+    \node[cell] (a\i) at (\i*1.15, 0.5) {$a_{\i}$};
+    \node[cell] (b\i) at (\i*1.15, -0.2) {$b_{\i}$};
+    \draw[arr] (\i*1.15, -0.6) -- (\i*1.15, -1.4);
+    \node[font=\footnotesize] at (\i*1.15, -1.75) {$a_{\i}+b_{\i}$};
+  }
+
+  \draw[decorate, decoration={brace, mirror, amplitude=8pt}, thick] (0.7, -2.05) -- (8.5, -2.05)
+    node[midway, below=10pt, font=\Large\bfseries] {$\vec{c} = \vec{a} + \vec{b}$};
+\end{tikzpicture}
+\caption{Векторное сложение элементов массивов $\vec{c} = \vec{a} + \vec{b}$}
+\end{figure}
+
+\subsection{Параллелизм и конвейерность в архитектуре компьютеров}
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  unit/.style={rectangle, draw=primary, fill=softbg, thick, minimum width=1.1cm, minimum height=0.55cm},
+  arr/.style={->, >=Stealth, thick, draw=black}
+]
+  \node[font=\bfseries\small, color=primary] at (0, 2.3) {1 устройство (1x)};
+  \node[unit] (u1) at (0, 1.3) {};
+  \draw[arr] (-1.0, 1.42) -- (-0.55, 1.42);
+  \draw[arr] (-1.0, 1.18) -- (-0.55, 1.18);
+  \draw[arr] (0.55, 1.3) -- (1.0, 1.3);
+
+  \node[font=\bfseries\small, color=primary] at (3.2, 2.3) {Параллелизм (3x)};
+  \foreach \y in {1.9, 1.3, 0.7} {
+    \node[unit] at (3.2, \y) {};
+    \draw[arr] (2.2, \y+0.12) -- (2.65, \y+0.12);
+    \draw[arr] (2.2, \y-0.12) -- (2.65, \y-0.12);
+    \draw[arr] (3.75, \y) -- (4.2, \y);
+  }
+
+  \node[font=\bfseries\small, color=primary] at (6.4, 2.3) {Параллелизм (5x)};
+  \foreach \y in {2.1, 1.6, 1.1, 0.6, 0.1} {
+    \node[unit, minimum height=0.42cm] at (6.4, \y) {};
+    \draw[arr] (5.4, \y+0.08) -- (5.85, \y+0.08);
+    \draw[arr] (5.4, \y-0.08) -- (5.85, \y-0.08);
+    \draw[arr] (6.95, \y) -- (7.4, \y);
+  }
+
+  \node[font=\bfseries\small, color=primary] at (2.2, -0.6) {Конвейерность (5 ступеней)};
+  \foreach \x in {0,1,2,3,4} {
+    \node[unit] at (\x*1.1, -1.3) {};
+  }
+  \draw[arr] (-1.0, -1.18) -- (-0.55, -1.18);
+  \draw[arr] (-1.0, -1.42) -- (-0.55, -1.42);
+  \draw[arr] (4.95, -1.3) -- (5.5, -1.3);
+\end{tikzpicture}
+\caption{Сравнение пространственного параллелизма (1x, 3x, 5x) и конвейерной обработки}
+\end{figure}
+
+Рассмотрим задачу суммирования двух векторов $C = A + B$, содержащих по $N = 100$ элементов каждый, если базовая операция сложения занимает 5 тактов:
+\begin{enumerate}
+  \item \textbf{Последовательная обработка данных (1 устройство)}:
+  Устройство выполняет 1 операцию за 5 тактов (с 1-го по 5-й такт вычисляется $a_1+b_1$, на 6-м такте на выходе появляется $c_1$ и начинается расчёт $a_2+b_2$, на 11-м такте выходит $c_2$ и т.д.). Полное время выполнения операции для 100 элементов:
+  \[
+  T_{\text{посл}} = 100 \times 5 = \mathbf{500\text{ тактов}}.
+  \]
+  \item \textbf{Параллельная обработка данных (2 одинаковых последовательных устройства)}:
+  Каждое устройство выполняет по 1 операции за 5 тактов, но первое обрабатывает $a_1+b_1$, а второе одновременно $a_2+b_2$. На 6-м такте на выходе готовы сразу два элемента $c_1, c_2$, на 11-м такте --- $c_3, c_4$ и т.д. Полное время выполнения для 100 элементов:
+  \[
+  T_{\text{паралл(2)}} = \frac{100}{2} \times 5 = \mathbf{250\text{ тактов}}.
+  \]
+  \item \textbf{Конвейерная обработка данных (1 конвейерное устройство из 5 ступеней)}:
+  Каждая из 5 ступеней конвейера срабатывает за 1 такт:
+  \begin{itemize}
+    \item 1-й такт: пара $(a_1, b_1)$ на 1-й ступени;
+    \item 2-й такт: $(a_1, b_1)$ на 2-й ступени, $(a_2, b_2)$ входит на 1-ю ступень;
+    \item 5-й такт: конвейер полностью заполнен парами от $(a_5, b_5)$ до $(a_1, b_1)$;
+    \item 6-й такт: на выходе появляется $c_1$, далее каждый такт выдаётся по одному новому результату ($c_2$ на 7-м такте, $c_3$ на 8-м такте и т.д.).
+  \end{itemize}
+  Полное время выполнения для $N = 100$ элементов на $k = 5$ ступенях:
+  \[
+  T_{\text{конв}} = k + (N - 1) = 5 + 99 = \mathbf{104\text{ такта}}.
+  \]
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  stg/.style={rectangle, draw=primary, fill=softbg, thick, minimum width=0.95cm, minimum height=0.55cm, font=\scriptsize},
+  arr/.style={->, >=Stealth, thick}
+]
+  \foreach \t/\sone/\stwo/\sthree/\sfour/\sfive/\outp in {
+    0/{}/{}/{}/{}/{}/{},
+    1/{$a_1 b_1$}/{}/{}/{}/{}/{},
+    2/{$a_2 b_2$}/{$a_1 b_1$}/{}/{}/{}/{},
+    3/{$a_3 b_3$}/{$a_2 b_2$}/{$a_1 b_1$}/{}/{}/{},
+    4/{$a_4 b_4$}/{$a_3 b_3$}/{$a_2 b_2$}/{$a_1 b_1$}/{}/{},
+    5/{$a_5 b_5$}/{$a_4 b_4$}/{$a_3 b_3$}/{$a_2 b_2$}/{$a_1 b_1$}/{},
+    6/{$a_6 b_6$}/{$a_5 b_5$}/{$a_4 b_4$}/{$a_3 b_3$}/{$a_2 b_2$}/{$c_1$},
+    7/{$a_7 b_7$}/{$a_6 b_6$}/{$a_5 b_5$}/{$a_4 b_4$}/{$a_3 b_3$}/{$c_2, c_1$},
+    8/{$a_8 b_8$}/{$a_7 b_7$}/{$a_6 b_6$}/{$a_5 b_5$}/{$a_4 b_4$}/{$c_3, c_2, c_1$}
+  } {
+    \pgfmathsetmacro{\ypos}{-\t*0.72}
+    \node[font=\scriptsize, anchor=east] at (-0.8, \ypos) {\textbf{\t-й такт:}};
+    \draw[arr] (-0.65, \ypos) -- (-0.48, \ypos);
+    \node[stg] at (0, \ypos) {\sone};
+    \node[stg] at (0.95, \ypos) {\stwo};
+    \node[stg] at (1.90, \ypos) {\sthree};
+    \node[stg] at (2.85, \ypos) {\sfour};
+    \node[stg] at (3.80, \ypos) {\sfive};
+    \draw[arr] (4.28, \ypos) -- (4.65, \ypos);
+    \node[font=\scriptsize, anchor=west] at (4.75, \ypos) {\outp};
+  }
+\end{tikzpicture}
+\caption{Потактовая диаграмма заполнения и работы 5-ступенчатого конвейера (104 такта на 100 элементов)}
+\end{figure}
+
+\section{Классификация компьютерных архитектур}
+
+\subsection{Классификация Флинна (1966)}
+В 1966 году Майкл Флинн (Michael J. Flynn) предложил классификацию архитектур вычислительных систем на основе понятия \emph{потока} (последовательности команд или данных, обрабатываемых процессором). В зависимости от числа потоков инструкций и потоков данных выделяются 4 класса:
+
+\begin{enumerate}
+  \item \textbf{SISD (Single Instruction stream / Single Data stream)} --- одиночный поток команд и одиночный поток данных. Последовательные компьютерные системы с одним ЦП (может применяться конвейерная обработка; примеры --- классические рабочие станции Compaq, HP, Sun Microsystems).
+  \item \textbf{SIMD (Single Instruction stream / Multiple Data stream)} --- одиночный поток команд и множественный поток данных. Большое количество процессоров (или векторных АЛУ) выполняют одну и ту же инструкцию над разными данными в жёсткой конфигурации.
+  \item \textbf{MISD (Multiple Instruction stream / Single Data stream)} --- множественный поток команд и одиночный поток данных. Теоретически множество инструкций выполняется над единственным потоком данных (на практике коммерческих универсальных машин этого класса не создавалось, за исключением специализированных конвейерных фильтров и отказоустойчивых систем с дублированием).
+  \item \textbf{MIMD (Multiple Instruction stream / Multiple Data stream)} --- множественный поток команд и множественный поток данных. Системы параллельно выполняют несколько потоков инструкций над различными потоками данных, связанными решением единой задачи (большинство современных многоядерных ЦП, кластеров и суперкомпьютеров).
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  framebox/.style={rectangle, rounded corners=4pt, draw=primary, thick, minimum width=6.2cm, minimum height=3.8cm},
+  uu/.style={rectangle, draw=black, fill=gray!20, thick, minimum width=1.6cm, minimum height=0.9cm, font=\bfseries\small},
+  pr/.style={rectangle, draw=black, fill=white, thick, minimum width=2.8cm, minimum height=0.9cm, font=\bfseries\small},
+  pd/.style={rectangle, draw=black, fill=gray!20, thick, minimum width=1.6cm, minimum height=0.9cm, font=\bfseries\small},
+  arr/.style={<->, >=Stealth, thick},
+  dot/.style={circle, fill=black, inner sep=1.5pt}
+]
+  % SISD
+  \node[framebox] at (0,0) {};
+  \node[font=\bfseries, color=primary] at (1.8, 1.3) {SISD};
+  \node[uu] (uu1) at (-1.1, 0.9) {УУ};
+  \node[pr] (pr1) at (-1.1, -0.8) {};
+  \node[font=\bfseries\small] at (-2.1, -0.55) {ПР};
+  \node[pd] (pd1) at (1.8, -0.8) {ПД};
+  \node[dot] (d1) at (-1.1, -0.8) {};
+  \draw[arr] (uu1.south) -- (pr1.north);
+  \draw[->] (pr1.north) -- (d1);
+  \draw[arr] (d1) -- (pd1.west);
+
+  % SIMD
+  \node[framebox] at (7.2,0) {};
+  \node[font=\bfseries, color=primary] at (9.0, 1.3) {SIMD};
+  \node[uu] (uu2) at (6.1, 0.9) {УУ};
+  \node[pr] (pr2) at (6.1, -0.8) {};
+  \node[font=\bfseries\small] at (5.1, -0.55) {ПР};
+  \node[pd] (pd2) at (9.0, -0.8) {ПД};
+  \draw[arr] (uu2.south) -- (pr2.north);
+  \foreach \y in {-0.55, -0.8, -1.05} {
+    \node[dot] at (6.1, \y) {};
+    \draw[arr] (6.1, \y) -- (pd2.west |- 0,\y);
+  }
+  \draw (6.1, -0.35) -- (6.1, -1.05);
+
+  % MISD
+  \node[framebox] at (0,-4.4) {};
+  \node[font=\bfseries, color=primary] at (1.8, -3.1) {MISD};
+  \node[uu] (uu3) at (-1.1, -3.5) {УУ};
+  \node[pr] (pr3) at (-1.1, -5.2) {};
+  \node[font=\bfseries\small] at (-2.1, -4.95) {ПР};
+  \node[pd] (pd3) at (1.8, -5.2) {ПД};
+  \foreach \x in {-1.5, -1.1, -0.7} {
+    \draw[arr] (\x, -3.95) -- (\x, -4.75);
+    \node[dot] at (\x, -5.2) {};
+    \draw (\x, -4.75) -- (\x, -5.2);
+  }
+  \draw[arr] (-1.5, -5.2) -- (pd3.west);
+
+  % MIMD
+  \node[framebox] at (7.2,-4.4) {};
+  \node[font=\bfseries, color=primary] at (9.0, -3.1) {MIMD};
+  \node[uu] (uu4) at (6.1, -3.5) {УУ};
+  \node[pr] (pr4) at (6.1, -5.2) {};
+  \node[font=\bfseries\small] at (5.1, -4.95) {ПР};
+  \node[pd] (pd4) at (9.0, -5.2) {ПД};
+  \foreach \x/\y in {5.7/-5.45, 6.1/-5.2, 6.5/-4.95} {
+    \draw[arr] (\x, -3.95) -- (\x, -4.75);
+    \draw (\x, -4.75) -- (\x, \y);
+    \node[dot] at (\x, \y) {};
+    \draw[arr] (\x, \y) -- (pd4.west |- 0,\y);
+  }
+\end{tikzpicture}
+\caption{Классификация Флинна (УУ --- устройство управления, ПР --- процессор, ПД --- поток данных)}
+\end{figure}
+
+\subsection{Классификация Хокни для MIMD-систем}
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=primary, fill=softbg, thick, minimum width=3.4cm, minimum height=0.8cm, align=center, font=\footnotesize\bfseries},
+  subbox/.style={rectangle, draw=primary!80, fill=white, thick, minimum width=3.2cm, minimum height=0.75cm, align=center, font=\footnotesize},
+  line/.style={thick, draw=primary}
+]
+  \node[box, minimum width=4.2cm, fill=primary!15] (mimd) at (0, 0) {MIMD};
+
+  \node[box] (sw) at (-4.2, -1.4) {Переключаемые};
+  \node[box] (pipe) at (0, -1.4) {Конвейерные};
+  \node[box] (net) at (4.2, -1.4) {Сети};
+
+  \draw[line] (mimd.south) -- (0, -0.7);
+  \draw[line] (-4.2, -0.7) -- (4.2, -0.7);
+  \draw[line] (-4.2, -0.7) -- (sw.north);
+  \draw[line] (0, -0.7) -- (pipe.north);
+  \draw[line] (4.2, -0.7) -- (net.north);
+
+  \node[subbox] (shm) at (-3.9, -2.5) {С общей памятью};
+  \node[subbox] (dm) at (-3.9, -3.5) {С распределённой\\памятью};
+  \draw[line] (-5.7, -1.8) |- (shm.west);
+  \draw[line] (-5.7, -1.8) |- (dm.west);
+
+  \node[subbox] (grid) at (4.5, -2.5) {Регулярные решётки};
+  \node[subbox] (cube) at (4.5, -3.5) {Гиперкубы};
+  \node[subbox] (hier) at (4.5, -4.5) {Иерархические\\структуры};
+  \node[subbox] (reconf) at (4.5, -5.5) {Изменяющие\\конфигурацию};
+  \draw[line] (2.7, -1.8) |- (grid.west);
+  \draw[line] (2.7, -1.8) |- (cube.west);
+  \draw[line] (2.7, -1.8) |- (hier.west);
+  \draw[line] (2.7, -1.8) |- (reconf.west);
+\end{tikzpicture}
+\caption{Классификация MIMD-архитектур по Р. Хокни}
+\end{figure}
+
+\section{Классификация параллельных компьютеров по организации памяти}
+
+По способу организации памяти параллельные вычислительные системы делятся на:
+\begin{itemize}
+  \item \textbf{SMP (Symmetrical Multiprocessing)} --- симметричная многопроцессорная система с общей памятью.
+  \item \textbf{MPP (Massive Parallel Processing)} --- массивно-параллельная система с распределённой памятью.
+  \item \textbf{NUMA (Non-Uniform Memory Access)} --- система с неоднородным доступом к памяти.
+  \item \textbf{Кластеры (Clusters)} --- связанный набор полноценных компьютеров (узлов), используемый в качестве единого вычислительного ресурса.
+\end{itemize}
+
+\subsection{Архитектура MPP (распределённая память)}
+В системах \textbf{MPP} память физически разделена между узлами, каждый процессор работает со своей локальной оперативной памятью, а обмен происходит через общую коммуникационную шину или сеть.
+\begin{itemize}
+  \item \textbf{Достоинства}: хорошая масштабируемость системы (до десятков тысяч узлов).
+  \item \textbf{Недостатки}: отсутствие общей памяти заметно снижает скорость межпроцессорного обмена; каждый процессор напрямую использует ограниченный объём только локального банка данных; высокая сложность разработки ПО (требуется явная передача сообщений).
+\end{itemize}
+
+\subsection{Архитектура SMP (общая память)}
+В системах \textbf{SMP} имеется общая (разделяемая) физическая оперативная память, к которой все процессоры обращаются через единую шину.
+\begin{itemize}
+  \item \textbf{Достоинства}: простота и универсальность программирования; простота эксплуатации.
+  \item \textbf{Недостатки}: плохо масштабируются (пропускная способность общей шины быстро становится «узким горлышком» при росте числа процессоров).
+\end{itemize}
+
+\subsection{Архитектура NUMA (неоднородный доступ к памяти)}
+В системах \textbf{NUMA} каждый процессор (или группа процессоров) имеет быструю локальную память, но также обладает прямым аппаратным доступом к памяти других процессоров через коммуникационную сеть (с большей задержкой).
+\begin{itemize}
+  \item \textbf{Достоинства}: совмещает удобство программирования систем с общей памятью с хорошей масштабируемостью и относительной дешевизной систем с раздельной памятью.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  mem/.style={rectangle, draw=black, fill=boxorange, thick, minimum width=2.2cm, minimum height=0.7cm, align=center, font=\scriptsize\bfseries},
+  proc/.style={rectangle, draw=black, fill=boxorange, thick, minimum width=2.0cm, minimum height=0.7cm, align=center, font=\scriptsize\bfseries},
+  bus/.style={rectangle, draw=black, fill=boxorange, thick, minimum width=0.6cm, minimum height=2.6cm, align=center, font=\scriptsize\bfseries},
+  pnode/.style={circle, draw=black, fill=boxorange, thick, minimum size=0.55cm, font=\scriptsize\bfseries},
+  darr/.style={<->, >=Stealth, line width=1.4pt, draw=black!75}
+]
+  % MPP
+  \node[font=\bfseries\small, color=primary] at (-4.3, 2.0) {MPP-архитектура};
+  \foreach \i/\y in {1/1.0, 2/0.0, 3/-1.0} {
+    \node[mem] (m\i) at (-6.0, \y) {Оперативная\\память};
+    \node[proc] (p\i) at (-3.3, \y) {Процессор};
+    \draw[darr] (m\i.east) -- (p\i.west);
+  }
+  \node[bus] (mbus) at (-1.6, 0.0) {Ш\\И\\Н\\А};
+  \foreach \i in {1,2,3} {
+    \draw[darr] (p\i.east) -- (mbus.west |- p\i.east);
+  }
+
+  % SMP
+  \node[font=\bfseries\small, color=primary] at (2.8, 2.0) {SMP-архитектура};
+  \node[mem, minimum height=2.2cm, text width=2.0cm] (smem) at (0.6, 0.0) {Общая\\(разделяемая)\\оперативная\\память};
+  \node[bus] (sbus) at (2.4, 0.0) {Ш\\И\\Н\\А};
+  \draw[darr] (smem.east) -- (sbus.west);
+  \foreach \i/\y in {1/1.0, 2/0.0, 3/-1.0} {
+    \node[proc] (sp\i) at (4.2, \y) {Процессор};
+    \draw[darr] (sbus.east |- sp\i.west) -- (sp\i.west);
+  }
+
+  % NUMA
+  \node[font=\bfseries\small, color=primary] at (-0.8, -2.1) {Архитектура NUMA};
+  \node[rectangle, draw=black, fill=boxorange, thick, minimum width=9.5cm, minimum height=0.55cm, font=\footnotesize\bfseries] (net) at (-0.8, -2.7) {Коммуникационная сеть};
+
+  \node[mem, minimum width=1.6cm, minimum height=0.55cm] (nm1) at (-3.3, -4.3) {Память};
+  \draw[darr] (-3.3, -2.98) -- (nm1.north);
+  \node[pnode] (np1) at (-4.6, -3.8) {P};
+  \node[pnode] (np2) at (-4.6, -4.8) {P};
+  \node[pnode] (np3) at (-2.0, -3.8) {P};
+  \node[pnode] (np4) at (-2.0, -4.8) {P};
+  \draw[thick] (np1.south) -- (np2.north);
+  \draw[thick] (-4.6, -4.3) -- (nm1.west);
+  \draw[thick] (np3.south) -- (np4.north);
+  \draw[thick] (-2.0, -4.3) -- (nm1.east);
+
+  \node[mem, minimum width=1.6cm, minimum height=0.55cm] (nm2) at (1.7, -4.3) {Память};
+  \draw[darr] (1.7, -2.98) -- (nm2.north);
+  \node[pnode] (np5) at (0.4, -3.8) {P};
+  \node[pnode] (np6) at (0.4, -4.8) {P};
+  \node[pnode] (np7) at (3.0, -3.8) {P};
+  \node[pnode] (np8) at (3.0, -4.8) {P};
+  \draw[thick] (np5.south) -- (np6.north);
+  \draw[thick] (0.4, -4.3) -- (nm2.west);
+  \draw[thick] (np7.south) -- (np8.north);
+  \draw[thick] (3.0, -4.3) -- (nm2.east);
+\end{tikzpicture}
+\caption{Структурные схемы архитектур MPP, SMP и NUMA}
+\end{figure}
+
+\section{Кластеры, гибридные системы и программные технологии}
+
+\subsection{Кластеры и гибридные системы}
+\begin{itemize}
+  \item \textbf{Кластер}: представляет собой два или более компьютеров (узлов), объединённых при помощи сетевых технологий на базе шинной архитектуры или коммутатора и предстающих перед пользователями в качестве единого информационно-вычислительного ресурса. Как правило, кластеры собираются на базе стандартных серийных комплектующих.
+  \item \textbf{Гибридные системы}: системы с гетерогенной аппаратной вычислительной структурой (например, \textbf{CPU + GPU}).
+  \begin{itemize}
+    \item Вычисления на графических ускорителях --- \textbf{GPGPU} (General-Purpose computing on Graphics Processing Units): решения от \textbf{NVIDIA} и \textbf{AMD}.
+    \item Сопроцессоры с архитектурой \textbf{Intel Xeon Phi / Intel MIC} (Many Integrated Core architecture).
+  \end{itemize}
+\end{itemize}
+
+\subsection{Технологии и библиотеки параллельного программирования}
+\begin{table}[!htbp]
+\centering
+\caption{Стек технологий и библиотек по типу архитектуры}
+\vspace{4pt}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+\textbf{Класс систем} & \textbf{Технологии, стандарты и библиотеки} \\
+\midrule
+Системы с общей памятью (SMP/Multicore) & POSIX Threads (\texttt{pthreads}), \textbf{OpenMP}, Intel Cilk Plus, Intel Threading Building Blocks (TBB) \\
+Системы с распределённой памятью (MPP/Кластеры) & \textbf{Message Passing Interface (MPI)}, MapReduce / Apache Hadoop, Apache Spark \\
+Гибридные системы (CPU + GPU / ускорители) & \textbf{NVIDIA CUDA}, \textbf{OpenCL} \\
+Крупномасштабные распределённые системы & Технология \textbf{Grid} (Грид-вычисления) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
