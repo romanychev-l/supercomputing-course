@@ -1,0 +1,2288 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{orange!65!black},
+  morekeywords={pragma,omp,parallel,shared,private,firstprivate,lastprivate,default,none,copyin,copyprivate,reduction,num_threads,critical,sections,section,single,master,barrier,atomic,flush,ordered,threadprivate,schedule,nowait,omp_lock_t},
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!3},
+  aboveskip=0.45\baselineskip,
+  belowskip=0.45\baselineskip,
+  breaklines=true,
+  literate=
+    {-}{{-}}1 {_}{{\_}}1 {<}{{<}}1 {>}{{>}}1
+    {а}{{а}}1 {б}{{б}}1 {в}{{в}}1 {г}{{г}}1 {д}{{д}}1 {е}{{е}}1 {ё}{{ё}}1 {ж}{{ж}}1
+    {з}{{з}}1 {и}{{и}}1 {й}{{й}}1 {к}{{к}}1 {л}{{л}}1 {м}{{м}}1 {н}{{н}}1 {о}{{о}}1
+    {п}{{п}}1 {р}{{р}}1 {с}{{с}}1 {т}{{т}}1 {у}{{у}}1 {ф}{{ф}}1 {х}{{х}}1 {ц}{{ц}}1
+    {ч}{{ч}}1 {ш}{{ш}}1 {щ}{{щ}}1 {ъ}{{ъ}}1 {ы}{{ы}}1 {ь}{{ь}}1 {э}{{э}}1 {ю}{{ю}}1 {я}{{я}}1
+    {А}{{А}}1 {Б}{{Б}}1 {В}{{В}}1 {Г}{{Г}}1 {Д}{{Д}}1 {Е}{{Е}}1 {Ё}{{Ё}}1 {Ж}{{Ж}}1
+    {З}{{З}}1 {И}{{И}}1 {Й}{{Й}}1 {К}{{К}}1 {Л}{{Л}}1 {М}{{М}}1 {Н}{{Н}}1 {О}{{О}}1
+    {П}{{П}}1 {Р}{{Р}}1 {С}{{С}}1 {Т}{{Т}}1 {У}{{У}}1 {Ф}{{Ф}}1 {Х}{{Х}}1 {Ц}{{Ц}}1
+    {Ч}{{Ч}}1 {Ш}{{Ш}}1 {Щ}{{Щ}}1 {Ъ}{{Ъ}}1 {Ы}{{Ы}}1 {Ь}{{Ь}}1 {Э}{{Э}}1 {Ю}{{Ю}}1 {Я}{{Я}}1
+    {–}{{--}}1 {—}{{---}}1 {«}{{«}}1 {»}{{»}}1
+}
+
+\title{Параллельное программирование с использованием OpenMP}
+\author{Исходный курс: Владимир Корхов (СПбГУ) \\ Перенос в LaTeX: Саша Р}
+\date{}
+
+\newcommand{\naventry}[2]{%
+  \item \ifstrequal{#1}{#2}{\color{blue!70!black}$\triangleright$~\texttt{#2}}{\texttt{#2}}%
+}
+\let\scopeentry\naventry
+\newcommand{\scopeSidebar}[1]{%
+  {\small Переменные, объявленные вне параллельного блока, определяются параметрами директив OpenMP:\par}%
+  \smallskip
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \naventry{#1}{private}
+    \naventry{#1}{firstprivate}
+    \naventry{#1}{lastprivate}
+    \naventry{#1}{shared}
+    \naventry{#1}{default}
+    \naventry{#1}{reduction}
+    \naventry{#1}{threadprivate}
+    \naventry{#1}{copyin}
+  \end{itemize}}
+}
+\newcommand{\syncSidebar}[1]{%
+  {\small Директивы синхронизации потоков:\par}%
+  \smallskip
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \naventry{#1}{master}
+    \naventry{#1}{critical}
+    \naventry{#1}{barrier}
+    \naventry{#1}{atomic}
+    \naventry{#1}{flush}
+    \naventry{#1}{ordered}
+  \end{itemize}}
+}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 2
+\begin{frame}{Содержание}
+  \begin{itemize}
+    \item Обзор технологии OpenMP
+    \item Директивы OpenMP
+      \begin{itemize}
+        \item Формат, области видимости, типы
+        \item Определение параллельной области
+        \item Управление областью видимости данных
+        \item Распределение вычислений между потоками
+        \item Операция редукции
+        \item Синхронизация
+        \item Совместимость директив и их параметров
+      \end{itemize}
+    \item Библиотека функций OpenMP
+    \item Переменные окружения
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 3
+\begin{frame}{Обзор технологии OpenMP}
+  \begin{itemize}
+    \item Интерфейс OpenMP задуман как стандарт параллельного программирования
+          для многопроцессорных систем с общей памятью (SMP, ccNUMA, \dots)
+  \end{itemize}
+
+  \medskip
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/page03-shared-memory.png}
+
+        \smallskip
+        {\scriptsize Источник: \texttt{hpc-lec05-openmp.pdf}, стр.~3}
+      \end{center}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      В общем виде системы с общей памятью описываются в виде модели
+      параллельного компьютера с произвольным доступом к памяти
+      (parallel random-access machine~--- PRAM)
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 4
+\begin{frame}{Обзор технологии OpenMP}{Динамика развития стандарта}
+  \begin{itemize}
+    \item OpenMP Fortran API v1.0 (1997)
+    \item OpenMP C/C++ API v1.0 (1998)
+    \item OpenMP Fortran API v2.0 (2000)
+    \item OpenMP C/C++ API v2.0 (2002)
+    \item OpenMP C/C++, Fortran API v2.5 (2005)
+    \item OpenMP C/C++, Fortran API v3.0 (2008)
+  \end{itemize}
+
+  \bigskip
+  \begin{itemize}
+    \item Разработкой стандарта занимается организация OpenMP Architecture
+          Review Board, в которую вошли представители крупнейших компаний~---
+          разработчиков SMP-архитектур и программного обеспечения.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 5
+\begin{frame}{Обзор технологии OpenMP}
+  \begin{itemize}
+    \item Основания для достижения эффекта~--- разделяемые потоками данные
+          располагаются в общей памяти и для организации взаимодействия
+          не требуется операций передачи сообщений.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 6
+\begin{frame}{Обзор технологии OpenMP}{Положительные стороны}
+  \begin{itemize}
+    \item Поэтапное (инкрементальное) распараллеливание
+      \begin{itemize}
+        \item Можно распараллеливать последовательные программы поэтапно,
+              не меняя их структуру
+      \end{itemize}
+    \medskip
+    \item Единственность разрабатываемого кода
+      \begin{itemize}
+        \item Нет необходимости поддерживать одновременно последовательный
+              и параллельный вариант программы, поскольку директивы
+              игнорируются обычными компиляторами (в общем случае)
+      \end{itemize}
+    \medskip
+    \item Эффективность
+      \begin{itemize}
+        \item Учет и использование возможностей систем с общей памятью
+      \end{itemize}
+    \medskip
+    \item Переносимость
+      \begin{itemize}
+        \item Поддержка большим числом компиляторов под разные платформы
+              и ОС, стандарт для распространенных языков C/C++, Fortran
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 7
+\begin{frame}{Обзор технологии OpenMP}{Принципы организации параллелизма}
+  \begin{itemize}
+    \item Использование потоков (общее адресное пространство)
+    \item Пульсирующий (fork-join) параллелизм
+  \end{itemize}
+
+  \medskip
+  \begin{center}
+    \includegraphics[width=0.88\textwidth,height=0.45\textheight,keepaspectratio]{assets/page07-fork-join.png}
+
+    \smallskip
+    {\scriptsize Источник: \url{http://en.wikipedia.org/wiki/OpenMP} (\texttt{hpc-lec05-openmp.pdf}, стр.~7)}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 8
+\begin{frame}{Обзор технологии OpenMP}{Принципы организации параллелизма}
+  \begin{itemize}
+    \item При выполнении обычного кода (вне параллельных областей) программа
+          исполняется одним потоком (master thread)
+    \medskip
+    \item При появлении директивы \texttt{\#parallel} происходит создание
+          «команды» (team) потоков для параллельного выполнения вычислений
+    \medskip
+    \item После выхода из области действия директивы \texttt{\#parallel}
+          происходит синхронизация, все потоки, кроме master, уничтожаются
+    \medskip
+    \item Продолжается последовательное выполнение кода (до очередного
+          появления директивы \texttt{\#parallel})
+  \end{itemize}
+
+  \medskip
+  {\footnotesize\raggedright\textbf{Примечание:} на слайде приведено сокращение \texttt{\#parallel};
+  в C/C++ директива записывается как \texttt{\#pragma omp parallel}. Логическое
+  завершение команды потоков не обязательно означает уничтожение системных
+  потоков (реализация может переиспользовать пул потоков).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 9
+\begin{frame}{Обзор технологии OpenMP}{Компиляторы}
+  \begin{itemize}
+    \item Список на \url{http://openmp.org/wp/openmp-compilers/}
+  \end{itemize}
+
+  \medskip
+  \begin{itemize}
+    \item Версию 3.0 поддерживают:
+      \begin{itemize}
+        \item gcc с версии 4.4
+        \item IBM XL C/C++ V10.1, IBM XL Fortran V12.1
+        \item Sun Studio Express 7.08 Compilers
+      \end{itemize}
+    \smallskip
+    \item Версию 2.5 поддерживают:
+      \begin{itemize}
+        \item Intel C/C++, Visual Fortran Compilers 10.1
+        \item PathScale Compiler Suite
+      \end{itemize}
+    \smallskip
+    \item Версию 2.0 поддерживают:
+      \begin{itemize}
+        \item MS VS 2005, 2008
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 10
+\begin{frame}{Обзор технологии OpenMP}{Структура}
+  \begin{itemize}
+    \item Набор директив компилятора
+    \item Библиотека функций
+    \item Набор переменных окружения
+  \end{itemize}
+
+  \bigskip
+  \begin{itemize}
+    \item Изложение материала будет проводиться на примере C/C++
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 11
+\begin{frame}[fragile]{Директивы OpenMP}{Формат записи директив}
+  \begin{itemize}
+    \item Формат
+  \end{itemize}
+\begin{lstlisting}
+#pragma omp имя_директивы [clause,...]
+\end{lstlisting}
+
+  \bigskip
+  \begin{itemize}
+    \item Пример
+  \end{itemize}
+\begin{lstlisting}
+#pragma omp parallel default(shared) private(beta,pi)
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 12
+\begin{frame}[fragile]{Директивы OpenMP}{Формат записи директив}
+  \vspace{0.2em}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.39\textwidth}
+      {\small\textbf{\texttt{root.cpp}}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.2em]
+#pragma omp parallel
+{
+  TypeThreadNum();
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.05\textwidth}
+      \vspace{1.9em}
+      \centering{\Large\textbf{+}}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      {\small\textbf{\texttt{node.cpp}}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.2em]
+void TypeThreadNum() {
+  int num;
+  num = omp_get_thread_num();
+#pragma omp critical
+  printf("Hello from %d\n", num);
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+
+  \smallskip
+  \renewcommand{\arraystretch}{1.15}
+  {\scriptsize\raggedright
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Статический (лексический) контекст} & \textbf{Динамический контекст} & \textbf{Отделяемые (orphaned) директивы} \\
+    \midrule
+    Код внутри блока \texttt{parallel} в \texttt{root.cpp} (параллельный фрагмент). &
+    Статический контекст $+$ вызванные из него функции (\texttt{root.cpp} $+$ \texttt{node.cpp}; параллельная область). &
+    Могут находиться вне лексического параллельного фрагмента (напр., \texttt{\#pragma omp critical} в \texttt{node.cpp}). \\
+    \bottomrule
+  \end{tabularx}}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 13
+\begin{frame}{Директивы OpenMP}{Типы директив}
+  \begin{itemize}
+    \item Определение параллельной области
+    \medskip
+    \item Разделение работы
+    \medskip
+    \item Синхронизация
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 14
+\begin{frame}{Директивы OpenMP}{Определение параллельной области}
+  \begin{itemize}
+    \item Директива \texttt{parallel} (основная директива OpenMP)
+    \smallskip
+    \item Когда основной поток выполнения достигает директиву \texttt{parallel},
+          создается набор (team) потоков; входной поток является основным
+          потоком этого набора (master thread) и имеет номер~0
+    \smallskip
+    \item Код области дублируется или разделяется между потоками для
+          параллельного выполнения
+    \smallskip
+    \item В конце области обеспечивается синхронизация потоков~--- выполняется
+          ожидание завершения вычислений всех потоков; далее все потоки
+          завершаются~--- дальнейшие вычисления продолжает выполнять только
+          основной поток
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 15
+\begin{frame}[fragile]{Директивы OpenMP}{Определение параллельной области}
+  \begin{itemize}
+    \item Формат директивы \texttt{parallel}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+#pragma omp parallel [clause ...] newline
+structured_block
+\end{lstlisting}
+
+  \smallskip
+  \begin{itemize}
+    \item Возможные параметры (clause)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+if (scalar_expression)
+private (list)
+firstprivate (list)
+default (shared | none)
+shared (list)
+copyin (list)
+reduction (operator: list)
+num_threads(integer-expression)
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 16
+\begin{frame}{Директивы OpenMP}{Определение параллельной области}
+  \begin{itemize}
+    \item Количество потоков (по убыванию старшинства):
+      \begin{itemize}
+        \item \texttt{num\_threads(N)}~--- параметр директивы \texttt{parallel}
+        \item \texttt{omp\_set\_num\_threads()}
+        \item \texttt{OMP\_NUM\_THREADS}
+        \item число, равное количеству процессоров, которое «видит»
+              операционная система
+      \end{itemize}
+    \medskip
+    \item Параметр (clause) \texttt{if}~--- если условие в \texttt{if} не
+          выполняется, то дополнительные потоки не создаются (область
+          выполняется одним потоком)
+  \end{itemize}
+
+  \medskip
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда написано «процессы
+  не создаются», однако в модели OpenMP речь идёт о потоках; итоговое число потоков
+  также зависит от ограничений среды и динамической настройки.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 17
+\begin{frame}{Директивы OpenMP}{Структурированный блок и правила \texttt{parallel} (пособие, с.~132)}
+  \vspace{0.3em}
+  {\small
+  Для блока (как и для блоков всех других директив OpenMP) должно выполняться
+  правило «один вход~--- один выход», т.~е. передача управления извне в блок
+  и из блока за пределы блока не допускается.
+
+  \medskip
+  Правила, определяющие действия директивы \texttt{parallel}:
+  \begin{itemize}
+    \item Когда программа достигает директивы \texttt{parallel}, создается набор
+          (team) из $N$ потоков; исходный поток программы является основным
+          потоком этого набора (master thread) и имеет номер~0.
+    \item Программный код блока, следующий за директивой, дублируется или может
+          быть разделен при помощи директив между потоками для параллельного
+          выполнения.
+    \item В конце блока обеспечивается синхронизация потоков (ожидание окончания
+          вычислений всех потоков); далее все потоки завершаются (либо
+          приостанавливаются до следующей параллельной области в пуле потоков),
+          и дальнейшие вычисления продолжает только основной поток.
+  \end{itemize}}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 17
+\begin{frame}[fragile]{Директивы OpenMP}{Пример первой параллельной программы (пособие, с.~132)}
+  \vspace{0.25em}
+  {\small Первая программа на OpenMP (Пример~5.1 из пособия):}
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.3em,belowskip=0.3em]
+#include <omp.h>
+main () {
+  /* Выделение параллельного фрагмента */
+#pragma omp parallel
+  {
+    printf("Hello World !\n");
+  } /* Завершение параллельного фрагмента */
+}
+\end{lstlisting}
+
+  {\footnotesize\raggedright Файл \texttt{omp.h} содержит определения констант,
+  прототипов функций и типов данных OpenMP; его подключение обязательно при
+  вызове функций OpenMP. По умолчанию число создаваемых потоков совпадает с
+  числом процессоров (ядер), доступных в системе.\par}
+
+  \smallskip
+  {\footnotesize\raggedright\textbf{Примечание:} в современном стандарте C/C++ для
+  компиляции примера следует подключить \texttt{<stdio.h>} и объявить
+  \texttt{int main(void)}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 18
+\begin{frame}{Директивы OpenMP}{Управление областью видимости данных}
+  \begin{itemize}
+    \item Управление областью видимости обеспечивается при помощи параметров
+          (clause) директив:
+  \end{itemize}
+
+  \medskip
+  \begin{center}
+    \texttt{private}, \texttt{firstprivate}, \texttt{lastprivate}, \texttt{shared},\\
+    \texttt{default}, \texttt{reduction}, \texttt{copyin}
+  \end{center}
+
+  \medskip
+  которые определяют, какие соотношения существуют между переменными
+  последовательных и параллельных фрагментов выполняемой программы.
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 19
+\begin{frame}[fragile]{Директивы OpenMP}{Управление областью видимости данных}
+  \begin{itemize}
+    \item Параметр \texttt{shared} определяет список переменных, которые будут
+          общими для всех потоков параллельной области; правильность использования
+          таких переменных должна обеспечиваться программистом
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+#pragma omp parallel shared(list)
+\end{lstlisting}
+
+  \medskip
+  \begin{itemize}
+    \item Параметр \texttt{private} определяет список переменных, которые будут
+          локальными для каждого потока; переменные создаются в момент
+          формирования потоков параллельной области; начальное значение
+          переменных является неопределенным
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+#pragma omp parallel private(list)
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 20
+\begin{frame}[fragile]{Директивы OpenMP}{Определение параллельной области}
+  \vspace{0.15em}
+  \begin{itemize}
+    \item Пример использования директивы \texttt{parallel}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.2em,belowskip=0.25em]
+#include <omp.h>
+main () {
+  int nthreads, tid;
+  // Создание параллельной области
+  #pragma omp parallel private(tid)
+  {
+    // печать номера потока
+    tid = omp_get_thread_num();
+    printf("Hello World from thread = %d\n", tid);
+    // Печать количества потоков - только master
+    if (tid == 0) {
+      nthreads = omp_get_num_threads();
+      printf("Number of threads = %d\n", nthreads);
+    }
+  } // Завершение параллельной области
+}
+\end{lstlisting}
+  {\footnotesize\raggedright\textbf{Примечание:} в современном C/C++ нужны
+  \texttt{\#include <stdio.h>} и \texttt{int main(void)} (а \texttt{nthreads}
+  достаточно объявить внутри \texttt{if (tid == 0)}).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 21
+\begin{frame}[fragile]{Директивы OpenMP}{Управление областью видимости данных}
+  \vspace{0.15em}
+  {\small
+  \begin{itemize}
+    \item Параметр \texttt{firstprivate} позволяет создать локальные переменные
+          потоков, которые перед использованием инициализируются значениями
+          исходных переменных
+  \end{itemize}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.25em]
+#pragma omp parallel firstprivate(list)
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}
+    \item Параметр \texttt{lastprivate} позволяет создать локальные переменные
+          потоков, значения которых запоминаются в исходных переменных после
+          завершения области (из потока, выполнившего последнюю итерацию цикла
+          или последнюю секцию)
+  \end{itemize}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.25em]
+#pragma omp parallel for lastprivate(list)
+\end{lstlisting}
+
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда в нижней строке
+  ошибочно указано \texttt{\#pragma omp parallel lastprivate(list)}; параметр
+  \texttt{lastprivate} допустим только у конструкций распределения работы
+  (\texttt{for}, \texttt{sections}, \texttt{parallel for}), но не у одиночной
+  \texttt{parallel}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 22
+\begin{frame}{Директивы OpenMP}{Схема работы \texttt{lastprivate} (пособие, с.~143)}
+  \vspace{0.2em}
+  {\footnotesize\raggedright Для переменной \texttt{sum} с параметром
+  \texttt{lastprivate} в каждом потоке создаётся локальная копия; после
+  завершения цикла значение из потока, выполнившего логически последнюю
+  итерацию, переписывается в исходную \texttt{sum}.\par}
+
+  \smallskip
+  \begin{center}
+    \includegraphics[width=0.72\textwidth,height=0.39\textheight,keepaspectratio]{assets/page22-lastprivate-diagram.png}
+
+    \smallskip
+    {\scriptsize Рис.~5.5. Общая схема работы с локальными переменными потоков
+    (\texttt{hpc-lec05-openmp.pdf}, стр.~22; пособие, с.~143)}
+  \end{center}
+
+  {\scriptsize\raggedright\textbf{Примечание:} на рисунке допущена опечатка
+  \texttt{\#pragma omp for parallel} вместо \texttt{\#pragma omp parallel for};
+  обратная стрелка обозначает перенос значения последней итерации, а не сложение.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 22
+\begin{frame}{Директивы OpenMP}{Совместная обработка локальных переменных (пособие, с.~143)}
+  \vspace{0.25em}
+  \textbf{5.4.2. Совместная обработка локальных переменных (операция редукции)}
+
+  \bigskip
+  Использование параметра \texttt{lastprivate} позволяет сохранить значение
+  локальной переменной одного из потоков, но во многих случаях для обработки
+  могут понадобиться значения всех локальных переменных.
+
+  \medskip
+  Данная возможность может быть обеспечена, например, сохранением этих значений
+  в общих переменных (правила работы с общими переменными рассмотрены в
+  следующем разделе).
+
+  \medskip
+  Другой подход состоит в использовании коллективных операций над локальными
+  переменными, предусмотренных в OpenMP. Задание коллективной операции
+  происходит при помощи параметра \texttt{reduction} директивы \texttt{for}.
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 23
+\begin{frame}{Директивы OpenMP}{Барьер \texttt{nowait} и условие \texttt{if} (пособие, с.~141)}
+  \vspace{0.2em}
+  {\small
+  Конец цикла \texttt{for} представляет собой барьер, который потоки преодолевают
+  все вместе, даже если часть потоков уже завершила вычисления. Отменить эту
+  синхронизацию можно параметром \texttt{nowait} директивы \texttt{for}~--- тогда
+  освободившиеся потоки продолжают вычисления за пределами цикла.
+
+  \medskip
+  \textbf{5.3.4. Введение условий (параметр \texttt{if} директивы \texttt{parallel})}
+
+  \smallskip
+  Организация параллельных вычислений несёт накладные затраты (создание,
+  активизация и приостановка потоков). Для выигрыша сокращение времени вычислений
+  должно превышать затраты на организацию параллелизма.
+
+  \smallskip
+  Параметр \texttt{if} задаёт условие создания параллельного фрагмента: если
+  условие в \texttt{if} ложно, блок директивы \texttt{parallel} выполняется
+  как обычный последовательный код (одним потоком).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 23
+\begin{frame}[fragile]{Директивы OpenMP}{Пример использования параметра \texttt{if} (пособие, с.~141)}
+  \vspace{0.15em}
+  {\footnotesize Пример~5.6. Задание минимального размера матрицы в параметре \texttt{if}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.18em]
+#include <omp.h>
+#define NMAX 1000
+#define LIMIT 100
+main () {
+  int i, j, sum;
+  float a[NMAX][NMAX];
+  <инициализация данных>
+  #pragma omp parallel for shared(a) \
+    private(i,j,sum) if (NMAX>LIMIT)
+  for (i=0; i < NMAX; i++) {
+    sum = 0;
+    for (j=0; j < NMAX; j++)
+      sum += a[i][j];
+    printf ("Сумма строки %d равна %f\n",i,sum);
+  }
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в тексте пособия между директивой
+  и \texttt{for} стоит лишняя \texttt{\{}, а закрывающая \texttt{\}} функции
+  \texttt{main} перенесена на следующую страницу; для компиляции нужны
+  \texttt{<stdio.h>}, \texttt{int main(void)} и \texttt{float sum}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 24
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{private}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{private}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Своя локальная переменная в каждом потоке}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int num;
+#pragma omp parallel private(num)
+{
+  num = omp_get_thread_num();
+  printf("%d\n", num);
+}
+\end{lstlisting}
+      {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда пропущена
+      \texttt{;} после \texttt{omp\_get\_thread\_num()} и использованы типографские
+      кавычки; объявление \texttt{int num} внутри блока также делает переменную локальной.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 25
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{firstprivate}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{firstprivate}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Локальная переменная с инициализацией}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int num=5;
+#pragma omp parallel \
+            firstprivate(num)
+{
+  printf("%d\n",num);
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 26
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{lastprivate}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{lastprivate}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Локальная переменная с сохранением последнего значения (в последовательном исполнении)}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i,j;
+#pragma omp parallel for \
+            lastprivate(j)
+  for (i=0;i<100;i++) j=i;
+
+printf("Последний j = %d\n",j);
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 27
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{shared}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{shared}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Разделяемая (общая) переменная}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i,j;
+#pragma omp parallel for \
+            shared(j)
+  for (i=0;i<100;i++) j=i;
+
+printf("j = %d\n",j);
+\end{lstlisting}
+      {\footnotesize\raggedright\textbf{Внимание:} в данном примере возникает гонка
+      данных~--- несколько потоков одновременно записывают общую переменную \texttt{j}
+      без синхронизации (некорректный паттерн).\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 28
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{default}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{default}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Задание области видимости не указанных явно переменных}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i,k,n=2;
+#pragma omp parallel shared(n) \
+            default(private)
+{
+  i = omp_get_thread_num() / n;
+  k = omp_get_thread_num() % n;
+  printf("%d %d %d\n",i,k,n);
+}
+\end{lstlisting}
+      {\footnotesize\raggedright\textbf{Примечание:} в стандарте OpenMP для C/C++
+      переносимыми являются \texttt{default(shared)} и \texttt{default(none)}
+      (\texttt{default(private)}~--- непереносимое расширение).\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 29
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{reduction}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{reduction}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Переменная для выполнения редукционной операции}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i,s=0;
+#pragma omp parallel for \
+            reduction(+:s)
+  for (i=0;i<100;i++)
+    s += i;
+
+printf("Sum: %d\n",s);
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 30
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{threadprivate}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{threadprivate}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Объявление глобальных переменных локальными для потоков}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int x;
+#pragma omp threadprivate(x)
+
+int main()
+{
+  . . .
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 31
+\begin{frame}[fragile]{Области видимости переменных}{\texttt{copyin}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.41\textwidth}
+      \scopeSidebar{copyin}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{Объявление глобальных переменных локальными для потоков с инициализацией}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.3em,belowskip=0.3em]
+int x;
+#pragma omp threadprivate(x)
+
+int main() {
+  x = 7;
+  #pragma omp parallel copyin(x)
+  { . . . }
+}
+\end{lstlisting}
+      {\footnotesize\raggedright\textbf{Примечание:} на исходном слайде ошибочно
+      приведена отдельная директива \texttt{\#pragma omp copyin(x)}; в OpenMP
+      \texttt{copyin} является параметром директивы \texttt{parallel}.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 32
+\begin{frame}{Директивы OpenMP}{Распределение вычислений между потоками}
+  \begin{itemize}
+    \item Существует 3 директивы для распределения вычислений в параллельной области:
+      \begin{itemize}
+        \item \texttt{DO / for}~--- распараллеливание циклов по данным
+        \item \texttt{sections}~--- распараллеливание раздельных фрагментов кода
+              (функциональное распараллеливание)
+        \item \texttt{single}~--- директива для указания последовательного
+              выполнения кода (одним из потоков команды)
+      \end{itemize}
+    \medskip
+    \item Начало выполнения директив по умолчанию не синхронизируется
+    \medskip
+    \item Завершение директив по умолчанию является синхронным
+  \end{itemize}
+
+  \medskip
+  {\footnotesize\raggedright\textbf{Примечание:} указанные конструкции распределения
+  работы должны согласованно встречаться всеми потоками параллельной области.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 33
+\begin{frame}[fragile]{Директивы OpenMP}{Распределение вычислений между потоками}
+  \begin{itemize}
+    \item Формат директивы \texttt{for}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.3em]
+#pragma omp for [clause ...]
+for loop
+\end{lstlisting}
+
+  \smallskip
+  \begin{itemize}
+    \item Возможные параметры (clause)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.2em]
+private(list)
+firstprivate(list)
+lastprivate(list)
+reduction(operator: list)
+ordered
+schedule(kind[, chunk_size])
+nowait
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 34
+\begin{frame}[fragile]{Директивы OpenMP}{Пример распараллеливания цикла (пособие, с.~137)}
+  {\footnotesize Пример~5.2. Разделение \texttt{parallel} и \texttt{for} с параметрами \texttt{shared} и \texttt{private}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.04em,belowskip=0.04em]
+#include <omp.h>
+#define CHUNK 100
+#define NMAX 1000
+main () {
+  int i, j, sum;
+  float a[NMAX][NMAX];
+  <инициализация данных>
+  #pragma omp parallel shared(a) private(i,j,sum)
+  {
+    #pragma omp for
+    for (i=0; i < NMAX; i++) {
+      sum = 0;
+      for (j=0; j < NMAX; j++)
+        sum += a[i][j];
+      printf ("Сумма строки %d равна %f\n",i,sum);
+    }
+  } /* Завершение параллельного фрагмента */
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в книге пропущена одна \texttt{\}};
+  макрос \texttt{CHUNK} не используется; для сборки нужны \texttt{<stdio.h>},
+  \texttt{int main(void)} и \texttt{float sum}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 34
+\begin{frame}[fragile]{Директивы OpenMP}{Объединение \texttt{parallel} и \texttt{for} (пособие, с.~137)}
+  \vspace{0.15em}
+  {\footnotesize\raggedright Если в блоке директивы \texttt{parallel} нет ничего,
+  кроме директивы \texttt{for}, обе директивы можно объединить в
+  \texttt{\#pragma omp parallel for}:\par}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.2em,belowskip=0.2em]
+#include <omp.h>
+#define NMAX 1000
+main () {
+  int i, j, sum;
+  float a[NMAX][NMAX];
+  <инициализация данных>
+  #pragma omp parallel for shared(a) \
+    private(i,j,sum)
+  for (i=0; i < NMAX; i++) {
+    sum = 0;
+    for (j=0; j < NMAX; j++)
+      sum += a[i][j];
+    printf ("Сумма строки %d равна %f\n",i,sum);
+  }
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в книге перед \texttt{for} стоит
+  лишняя \texttt{\{}, а фрагмент обрывается в конце страницы; здесь показана
+  синтаксически корректная структура (также требуются \texttt{<stdio.h>},
+  \texttt{int main(void)} и \texttt{float sum}).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 35
+\begin{frame}[fragile]{Директивы OpenMP}{Управление порядком вычислений: \texttt{ordered} (пособие, с.~140)}
+  \vspace{0.15em}
+  {\footnotesize\raggedright\textbf{5.3.2.} Порядок выполнения итераций цикла
+  не фиксирован. Чтобы сохранить последовательный порядок отдельных действий
+  (например, печати), используют директиву \texttt{ordered} и одноимённый
+  параметр у \texttt{for} (Пример~5.5):\par}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.2em,belowskip=0.2em]
+#pragma omp parallel for ordered shared(a) \
+  private(i,j,sum) schedule (dynamic, CHUNK)
+for (i=0; i < NMAX; i++) {
+  sum = 0;
+  for (j=i; j < NMAX; j++)
+    sum += a[i][j];
+#pragma omp ordered
+  printf ("Сумма строки %d равна %f\n",i,sum);
+} /* Завершение параллельного фрагмента */
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в книге после \texttt{parallel for}
+  стоит лишняя \texttt{\{} (не закрытая в конце), заголовок имеет опечатку «Пример
+  использование», внутренний цикл идёт от \texttt{j=i} (верхнетреугольная часть),
+  а типы \texttt{sum} и \texttt{\%f} требуют согласования.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 35
+\begin{frame}{Директивы OpenMP}{Особенности \texttt{ordered} и завершение цикла (пособие, с.~140)}
+  \vspace{0.2em}
+  {\small
+  \begin{itemize}
+    \item Параметр \texttt{ordered} управляет порядком выполнения только тех
+          действий, которые выделены директивой \texttt{ordered}; выполнение
+          остальных действий в итерациях цикла по-прежнему может происходить
+          параллельно.
+    \item Директива \texttt{ordered} может быть применена в теле цикла только
+          один раз.
+    \item Требование сохранения порядка вычислений может приводить к задержкам
+          и ограничивать возможное ускорение.
+  \end{itemize}
+
+  \medskip
+  \textbf{5.3.3. Синхронизация вычислений по окончании выполнения цикла}
+
+  \smallskip
+  По умолчанию все потоки, прежде чем перейти к выполнению дальнейших вычислений,
+  ожидают окончания выполнения всех итераций цикла (неявный барьер на выходе
+  из \texttt{for}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 36
+\begin{frame}{Директивы OpenMP}{Распределение вычислений: параметр \texttt{schedule}}
+  \vspace{0.15em}
+  {\small
+  \begin{itemize}
+    \item Распределение итераций в директиве \texttt{for} регулируется параметром
+          (clause) \texttt{schedule}:
+      \begin{itemize}
+        \item \texttt{static}~--- итерации делятся на блоки по \texttt{chunk} итераций
+              и статически разделяются между потоками; если параметр \texttt{chunk}
+              не определен, итерации делятся между потоками равномерно и непрерывно
+        \item \texttt{dynamic}~--- распределение итерационных блоков осуществляется
+              динамически (по умолчанию \texttt{chunk=1})
+        \item \texttt{guided}~--- размер итерационного блока уменьшается
+              экспоненциально при каждом распределении; \texttt{chunk} определяет
+              минимальный размер блока (по умолчанию \texttt{chunk=1})
+        \item \texttt{runtime}~--- правило распределения определяется переменной
+              \texttt{OMP\_SCHEDULE} (при использовании \texttt{runtime} параметр
+              \texttt{chunk} задаваться не должен)
+      \end{itemize}
+  \end{itemize}}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 37
+\begin{frame}[fragile]{Директивы OpenMP}{Распределение вычислений между потоками}
+  \vspace{0.15em}
+  \begin{itemize}
+    \item Пример использования директивы \texttt{for}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.2em]
+#include <omp.h>
+#define CHUNK 100
+#define NMAX 1000
+main () {
+  int i, n, chunk;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i=0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0;
+  n = NMAX; chunk = CHUNK;
+  #pragma omp parallel shared(a,b,c,n,chunk) private(i)
+  {
+    #pragma omp for schedule(dynamic,chunk) nowait
+    for (i=0; i < n; i++)
+      c[i] = a[i] + b[i];
+  } // end of parallel section
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} для современного C/C++ требуется
+  \texttt{int main(void)}; \texttt{nowait} снимает барьер \texttt{for}, но
+  непосредственно за циклом следует обязательный барьер закрытия \texttt{parallel}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 38
+\begin{frame}[fragile]{Директивы OpenMP}{Распределение вычислений между потоками}
+  \vspace{0.1em}
+  \begin{itemize}
+    \item Формат директивы \texttt{sections}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.25em]
+#pragma omp sections [clause ...] newline
+{
+  #pragma omp section newline
+    structured_block
+  #pragma omp section newline
+    structured_block
+}
+\end{lstlisting}
+
+  \begin{itemize}
+    \item Возможные параметры (clause)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+private(list)
+firstprivate(list)
+lastprivate(list)
+reduction(operator: list)
+nowait
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 39
+\begin{frame}{Директивы OpenMP}{Распределение вычислений: \texttt{sections}}
+  \begin{itemize}
+    \item Директива \texttt{sections}~--- распределение вычислений для
+          раздельных фрагментов кода:
+      \begin{itemize}
+        \item фрагменты выделяются при помощи директивы \texttt{section}
+        \item каждый фрагмент выполняется однократно
+        \item разные фрагменты выполняются разными потоками
+        \item завершение директивы по умолчанию синхронизируется
+        \item директивы \texttt{section} должны использоваться только в
+              статическом контексте
+      \end{itemize}
+  \end{itemize}
+
+  \medskip
+  {\footnotesize\raggedright\textbf{Примечание:} стандарт не гарантирует, что
+  каждая секция попадёт к отдельному потоку~--- один поток может выполнить
+  несколько секций, а при числе потоков больше числа секций часть потоков
+  останется незагруженной.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 40
+\begin{frame}[fragile]{Директивы OpenMP}{Схема выполнения секций \texttt{sections} (пособие, с.~150)}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.35em]
+{
+  #pragma omp section
+    <блок_программы>
+  #pragma omp section
+    <блок_программы>
+}
+\end{lstlisting}
+      {\small\raggedright Директивой \texttt{sections} выделяется код,
+      разделяемый на параллельно выполняемые секции (для первой по порядку
+      секции директива \texttt{section} не обязательна).\par}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{assets/page40-sections-diagram.png}
+
+        \smallskip
+        {\scriptsize Рис.~5.6. Общая схема выполнения параллельных секций
+        (\texttt{hpc-lec05-openmp.pdf}, стр.~40; пособие, с.~150)}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 40
+\begin{frame}{Директивы OpenMP}{Масштабируемость и порядок секций (пособие, с.~150)}
+  \begin{itemize}
+    \item В зависимости от соотношения числа потоков и числа определяемых
+          секций каждый поток может выполнить одну или несколько секций;
+          при малом количестве секций часть потоков оказывается незагруженной.
+    \medskip
+    \item Использование директивы \texttt{sections} сложно поддаётся
+          масштабированию (настройке на произвольное число имеющихся потоков).
+    \medskip
+    \item В соответствии со стандартом порядок выполнения программных секций
+          не определён~--- секции могут быть выполнены потоками в произвольном
+          порядке.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 41
+\begin{frame}[fragile]{Директивы OpenMP}{Распределение вычислений между потоками}
+  {\footnotesize Пример использования директивы \texttt{sections}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.04em,belowskip=0.04em]
+#include <omp.h>
+#define NMAX 1000
+main () {
+  int i, n;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i=0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0;
+  n = NMAX;
+  #pragma omp parallel shared(a,b,c,n) private(i)
+  {
+    #pragma omp sections nowait
+    {
+      #pragma omp section
+        for (i=0; i < n/2; i++) c[i] = a[i] + b[i];
+      #pragma omp section
+        for (i=n/2; i < n; i++) c[i] = a[i] + b[i];
+    } // end of sections
+  } // end of parallel section
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} для C/C++ нужен \texttt{int main(void)}; при >2 потоков удобнее \texttt{parallel for}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 42
+\begin{frame}[fragile]{Директивы OpenMP}{Распределение вычислений между потоками}
+  \begin{itemize}
+    \item Объединение директив \texttt{parallel} и \texttt{for}/\texttt{sections}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.2em]
+#include <omp.h>
+#define CHUNK 100
+#define NMAX 1000
+main () {
+  int i, n, chunk;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i=0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0;
+  n = NMAX;
+  chunk = CHUNK;
+  #pragma omp parallel for shared(a,b,c,n) \
+    schedule(static,chunk)
+    for (i=0; i < n; i++)
+      c[i] = a[i] + b[i];
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} для современного C/C++ требуется
+  \texttt{int main(void)}; при использовании \texttt{default(none)} необходимо
+  также явно перечислить \texttt{shared(chunk)}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 43
+\begin{frame}[fragile]{Директивы OpenMP}{Операция редукции}
+  \begin{itemize}
+    \item Параметр \texttt{reduction} определяет список переменных, для которых
+          выполняется операция редукции:
+      \begin{itemize}
+        \item перед выполнением параллельной области для каждого потока
+              создаются копии этих переменных;
+        \item потоки формируют значения в своих локальных переменных;
+        \item при завершении параллельной области над всеми локальными
+              значениями выполняются необходимые операции редукции, результаты
+              которых запоминаются в исходных (глобальных) переменных.
+      \end{itemize}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.2em]
+reduction (operator: list)
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 44
+\begin{frame}[fragile]{Директивы OpenMP}{Операция редукции}
+  \begin{itemize}
+    \item Пример использования параметра \texttt{reduction}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.2em]
+#include <omp.h>
+main () { // vector dot product
+  int i, n, chunk;
+  float a[100], b[100], result;
+  n = 100; chunk = 10;
+  result = 0.0;
+  for (i=0; i < n; i++) {
+    a[i] = i * 1.0; b[i] = i * 2.0;
+  }
+  #pragma omp parallel for default(shared) \
+    schedule(static,chunk) reduction(+:result)
+  for (i=0; i < n; i++)
+    result = result + (a[i] * b[i]);
+  printf("Final result= %f\n",result);
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} для современного C/C++ требуются
+  \texttt{<stdio.h>} и \texttt{int main(void)}; аналитическое контрольное
+  значение суммы: $2 \sum_{i=0}^{99} i^2 = 656700$.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 45
+\begin{frame}{Директивы OpenMP}{Операция редукции}
+  \vspace{0.1em}
+  {\small
+  \begin{itemize}
+    \item Правила записи параметра \texttt{reduction}:
+      \begin{itemize}
+        \item возможный формат записи выражения:\\
+              \texttt{x = x op expr}, \quad \texttt{x = expr op x}, \quad
+              \texttt{x binop= expr}, \quad \texttt{x++, ++x, x--, --x}
+        \item \texttt{x} должна быть скалярной переменной
+        \item \texttt{expr} не должно ссылаться на \texttt{x}
+        \item \texttt{op} (operator) должна быть неперегруженной операцией вида:\\
+              \texttt{+, -, *, /, \&, \^{}, |, \&\&, ||}
+        \item \texttt{binop} должна быть неперегруженной операцией вида:\\
+              \texttt{+, -, *, /, \&, \^{}, |}
+      \end{itemize}
+  \end{itemize}}
+
+  \smallskip
+  {\scriptsize\raggedright\textbf{Примечание:} таблица на слайде упрощена~---
+  в стандарте OpenMP для C/C++ оператор деления \texttt{/} не входит в набор
+  встроенных операций \texttt{reduction}, а современные версии стандарта поддерживают
+  также редукцию для массивов и пользовательские операции.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 46
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \begin{itemize}
+    \item Директива \texttt{master} определяет фрагмент кода, который должен
+          быть выполнен только основным потоком; все остальные потоки пропускают
+          данный фрагмент кода (завершение директивы по умолчанию не
+          синхронизируется)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.25em]
+#pragma omp master newline
+  structured_block
+\end{lstlisting}
+
+  \begin{itemize}
+    \item Директива \texttt{single} определяет фрагмент кода, который должен
+          быть выполнен только одним потоком (любым)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+#pragma omp single [clause ...] newline
+  structured_block
+\end{lstlisting}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 47
+\begin{frame}[fragile]{Директивы OpenMP}{Объединение \texttt{parallel sections} (пособие, с.~152)}
+  {\footnotesize Пример~5.12. Суммирование и копирование верхней треугольной матрицы:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.05em,belowskip=0.08em]
+total = 0;
+#pragma omp parallel sections shared(a,b) private(i,j)
+{
+  /* Вычисление сумм строк и общей суммы */
+  for (i=0; i < NMAX; i++) {
+    sum = 0;
+    for (j=i; j < NMAX; j++) sum += a[i][j];
+    printf ("Сумма строки %d равна %f\n",i,sum);
+    total = total + sum;
+  }
+#pragma omp section
+  /* Копирование матрицы */
+  for (i=0; i < NMAX; i++)
+    for (j=i; j < NMAX; j++) b[i][j] = a[i][j];
+} /* Завершение параллельного фрагмента */
+printf ("Общая сумма матрицы равна %f\n",total);
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} суммируется и копируется только
+  верхнетреугольная часть (\texttt{j=i}); переменные \texttt{sum} (приватная) и
+  \texttt{total} требуют вещественного типа, согласованного с \texttt{\%f}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 47
+\begin{frame}[fragile]{Директивы OpenMP}{Однопотоковые участки: \texttt{single} (пособие, с.~152)}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      {\small\textbf{5.7.1. Директивы \texttt{single} и \texttt{master}}}
+
+      \smallskip
+      {\footnotesize При выполнении параллельных фрагментов может потребоваться
+      выполнить часть кода только одним потоком (например, открытие файла).}
+
+      \smallskip
+      {\footnotesize Формат директивы \texttt{single}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.25em]
+#pragma omp single [<параметр> ...]
+  <блок_программы>
+\end{lstlisting}
+      {\footnotesize Директива \texttt{single} определяет блок, выполняемый только
+      одним потоком; остальные потоки ожидают завершения блока, если не указан
+      параметр \texttt{nowait} (см.~рис.~5.7).}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{assets/page47-single-diagram.png}
+
+        \smallskip
+        {\scriptsize Рис.~5.7. Схема работы директивы \texttt{single}
+        (\texttt{hpc-lec05-openmp.pdf}, стр.~47; пособие, с.~152)}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 48
+\begin{frame}[fragile]{Пример}{Директива \texttt{omp single}}
+  \vspace{0.15em}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.2em]
+#include <stdio.h>
+#include <omp.h>
+int main()
+{ int i;
+  #pragma omp parallel private(i)
+  {
+    #pragma omp for
+      for (i=0;i<1000;i++) printf("%d ", i);
+    #pragma omp single
+      printf("I'm thread %d!\n", omp_get_thread_num());
+    #pragma omp for
+      for (i=0;i<1000;i++) printf("%d ", i);
+  }
+  return 0;
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} исправлены ошибки оригинала~---
+  добавлен аргумент \texttt{i} в оба \texttt{printf("\%d ", i)}, заменено
+  \texttt{get\_thread\_num()} на \texttt{omp\_get\_thread\_num()}, типографские
+  кавычки заменены на ASCII.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 49
+\begin{frame}[fragile]{Пример}{Директива \texttt{omp master}}
+  \vspace{0.15em}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.15em,belowskip=0.2em]
+#include <stdio.h>
+#include <omp.h>
+int main()
+{ int i;
+  #pragma omp parallel private(i)
+  {
+    #pragma omp for
+      for (i=0;i<1000;i++) printf("%d ", i);
+    #pragma omp master
+      printf("I'm Master!\n");
+    #pragma omp for
+      for (i=0;i<1000;i++) printf("%d ", i);
+  }
+  return 0;
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} исправлены ошибки оригинала
+  (добавлен аргумент \texttt{i} в \texttt{printf("\%d ", i)}, точка с запятой
+  после \texttt{printf("I'm Master!\textbackslash n");} и ASCII-кавычки). У
+  \texttt{master} нет неявного барьера, поэтому вывод второго цикла может
+  перемешаться с печатью потока~0.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 50
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \begin{itemize}
+    \item Формат директивы \texttt{single}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+#pragma omp single [clause ...] newline
+  structured_block
+\end{lstlisting}
+
+  \begin{itemize}
+    \item Возможные параметры (clause)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+private(list)
+firstprivate(list)
+copyprivate(list)
+nowait
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}
+    \item Один поток исполняет блок в \texttt{single}, остальные потоки
+          приостанавливаются до завершения выполнения блока
+  \end{itemize}}
+
+  {\scriptsize\raggedright\textbf{Примечание:} параметры \texttt{copyprivate}
+  и \texttt{nowait} взаимоисключающие; переменная в \texttt{copyprivate} должна
+  быть \texttt{private} или \texttt{threadprivate} во внешнем контексте.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 51
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \begin{itemize}
+    \item Директива \texttt{critical} определяет фрагмент кода, который должен
+          выполняться только одним потоком в каждый текущий момент времени
+          (критическая секция)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.35em]
+#pragma omp critical [name] newline
+  structured_block
+\end{lstlisting}
+
+  {\footnotesize\raggedright\textbf{Примечание:} в C/C++ имя критической секции
+  указывается в скобках, например \texttt{\#pragma omp critical(maximum)}.
+  Все безымянные секции \texttt{critical} используют общую блокировку, а секции
+  с разными именами выполняются независимо друг от друга.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 52
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \begin{itemize}
+    \item Пример использования директивы \texttt{critical}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.3em]
+#include <omp.h>
+main() {
+  int x;
+  x = 0;
+  #pragma omp parallel shared(x)
+  {
+    #pragma omp critical
+      x = x + 1;
+  } // end of parallel section
+}
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} для современного C/C++ нужен
+  \texttt{int main(void)}; для простого счётчика или суммы в цикле обычно
+  предпочтительнее \texttt{atomic} или \texttt{reduction}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 53
+\begin{frame}[fragile]{Директивы OpenMP}{Именованные \texttt{critical} и Пример~5.9 (пособие, с.~147)}
+  {\footnotesize\raggedright\textbf{Рекомендация:} использование именованных
+  критических секций \texttt{\#pragma omp critical [(name)]} разделяет
+  независимые блокировки и уменьшает число ожиданий потоков.\par}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.1em,belowskip=0.12em]
+smax = -DBL_MAX;
+#pragma omp parallel for shared(a) private(i,j,sum)
+for (i=0; i < NMAX; i++) {
+  sum = 0;
+  for (j=i; j < NMAX; j++) sum += a[i][j];
+  printf ("Сумма строки %d равна %f\n",i,sum);
+  if ( sum > smax )
+#pragma omp critical
+    if ( sum > smax ) smax = sum;
+} /* Завершение параллельного фрагмента */
+printf ("Максимальная сумма равна %f\n",smax);
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в книге перед \texttt{for} стоит
+  лишняя \texttt{\{}, а в тексте сказано «блокировок процессов» (речь о потоках);
+  требуется \texttt{<float.h>} (для \texttt{DBL\_MAX}) и вещественный тип
+  \texttt{sum}/\texttt{smax}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 53
+\begin{frame}{Директивы OpenMP}{Разбор двойной проверки в Примере~5.9 (пособие, с.~147)}
+  {\footnotesize\raggedright Внешний \texttt{if (sum > smax)} избегает входа в
+  критическую секцию на каждой строке; повторный \texttt{if} внутри
+  \texttt{critical} не даёт затереть большее значение, записанное другим
+  потоком во время ожидания:\par}
+
+  \smallskip
+  \renewcommand{\arraystretch}{1.15}
+  {\scriptsize
+  \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{0.06\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.09\textwidth}}
+    \toprule
+    \textbf{Шаг} & \textbf{Поток A (\texttt{sum = 20})} & \textbf{Поток B (\texttt{sum = 30})} & \textbf{\texttt{smax}} \\
+    \midrule
+    1 & Внешний \texttt{if}: $20 > 10$, проходит & --- & 10 \\
+    2 & Ждёт входа в \texttt{critical} & Входит, проверяет и пишет 30 & 30 \\
+    3 & Входит в \texttt{critical}: $20 > 30$ ложно, запись пропущена & Выходит из \texttt{critical} & 30 \\
+    \bottomrule
+  \end{tabularx}}
+
+  \smallskip
+  {\scriptsize\raggedright\textbf{Важно (модель памяти):} несинхронизированное
+  внешнее чтение \texttt{smax} при одновременной записи внутри \texttt{critical}
+  формально образует гонку данных; в надёжном коде используют единую проверку
+  внутри \texttt{critical(maximum)}, \texttt{atomic} или \texttt{reduction(max:smax)}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 54
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \vspace{0.1em}
+  {\small
+  \begin{itemize}
+    \item Директива \texttt{atomic}~--- определяет переменную, доступ к которой
+          (чтение/запись) должен быть выполнен как неделимая операция
+  \end{itemize}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+#pragma omp atomic newline
+  statement_expression
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}
+    \item Возможный формат записи выражения:\\
+          \texttt{x binop= expr}, \quad \texttt{x++}, \quad \texttt{++x}, \quad
+          \texttt{x--}, \quad \texttt{--x}
+      \begin{itemize}
+        \item \texttt{x} должна быть скалярной переменной; \texttt{expr} не должно ссылаться на \texttt{x}
+        \item \texttt{binop} должна быть неперегруженной операцией вида:\\
+              \texttt{+, -, *, /, \&, \^{}, |, >>, <<}
+      \end{itemize}
+  \end{itemize}}
+
+  {\scriptsize\raggedright\textbf{Примечание:} нельзя смешивать \texttt{atomic}
+  и неатомарный доступ (в т.~ч. внутри \texttt{critical}) к одной переменной;
+  в новых стандартах у \texttt{atomic} есть формы \texttt{read}, \texttt{write},
+  \texttt{update}, \texttt{capture}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 55
+\begin{frame}[fragile]{Директивы OpenMP}{Пример использования \texttt{atomic} (пособие, с.~146)}
+  {\footnotesize Пример~5.8. Вычисление общей суммы верхней треугольной матрицы через \texttt{atomic}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.1em,belowskip=0.12em]
+total = 0;
+#pragma omp parallel for shared(a) private(i,j,sum)
+for (i=0; i < NMAX; i++) {
+  sum = 0;
+  for (j=i; j < NMAX; j++) sum += a[i][j];
+  printf ("Сумма строки %d равна %f\n",i,sum);
+#pragma omp atomic
+  total = total + sum;
+} /* Завершение параллельного фрагмента */
+printf ("Общая сумма матрицы равна %f\n",total);
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Замечания:} потоки обновляют общую \texttt{total}
+  на каждой строке (чаще, чем при локальном накоплении с \texttt{reduction}, где
+  синхронизация ограничена числом потоков). В книге перед \texttt{for} стоит
+  лишняя \texttt{\{}, а тип \texttt{sum}/\texttt{total} должен соответствовать \texttt{\%f}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 55
+\begin{frame}{Директивы OpenMP}{Критические секции и выбор способа защиты (пособие, с.~146)}
+  {\small\textbf{5.5.2. Использование критических секций}}
+
+  \smallskip
+  {\footnotesize\raggedright Действия над общими переменными можно организовать
+  в виде \emph{критической секции}~--- блока кода, выполняемого не более чем
+  одним потоком в каждый момент времени. При попытке входа в занятую секцию
+  остальные потоки блокируются и ожидают её освобождения.\par}
+
+  \medskip
+  \renewcommand{\arraystretch}{1.15}
+  {\scriptsize
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Вопрос} & \textbf{\texttt{critical} на добавлении} & \textbf{\texttt{atomic} на добавлении} & \textbf{\texttt{reduction(+:total)}} \\
+    \midrule
+    Куда идёт вклад строки? & В общую \texttt{total} & В общую \texttt{total} & В приватную копию \texttt{total} \\
+    Действие после строки & Вход в секцию и обновление общей \texttt{total} & Атомарное обновление общей \texttt{total} & Прибавление к локальной копии \\
+    Как получается итог? & Уже накоплен в \texttt{total} & Уже накоплен в \texttt{total} & Объединяется в конце цикла \\
+    \bottomrule
+  \end{tabularx}}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 56
+\begin{frame}[fragile]{Библиотека функций OpenMP}{Функции синхронизации}
+  \begin{itemize}
+    \item В качестве замков используются общие переменные типа \texttt{omp\_lock\_t}.
+          Данные переменные должны использоваться только как параметры примитивов
+          синхронизации.
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+void omp_init_lock(omp_lock_t *lock)
+\end{lstlisting}
+  \begin{itemize}
+    \item Инициализирует замок, связанный с переменной \texttt{lock}
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+void omp_destroy_lock(omp_lock_t *lock)
+\end{lstlisting}
+  \begin{itemize}
+    \item Удаляет замок, связанный с переменной \texttt{lock}
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 57
+\begin{frame}[fragile]{Библиотека функций OpenMP}{Функции синхронизации}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+void omp_set_lock(omp_lock_t *lock)
+\end{lstlisting}
+  \begin{itemize}
+    \item Заставляет вызвавший поток дождаться освобождения замка, а затем
+          захватывает его
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+void omp_unset_lock(omp_lock_t *lock)
+\end{lstlisting}
+  \begin{itemize}
+    \item Освобождает замок, если он был захвачен потоком ранее
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+int omp_test_lock(omp_lock_t *lock)
+\end{lstlisting}
+  \begin{itemize}
+    \item Пробует захватить указанный замок. Если это невозможно, возвращает
+          \texttt{false} (в C~--- \texttt{0}; при успешном захвате возвращает
+          ненулевое значение и требует последующего \texttt{omp\_unset\_lock})
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 58
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация с помощью замков (пособие, с.~148--149)}
+  {\footnotesize Пример~5.10. Поиск максимума сумм строк с явным замком \texttt{omp\_lock\_t}:}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,aboveskip=0.06em,belowskip=0.06em]
+omp_lock_t lock;
+omp_init_lock(&lock);
+smax = -DBL_MAX;
+#pragma omp parallel for shared(a) private(i,j,sum)
+for (i=0; i < NMAX; i++) {
+  sum = 0;
+  for (j=i; j < NMAX; j++) sum += a[i][j];
+  printf ("Сумма строки %d равна %f\n",i,sum);
+  if ( sum > smax ) {
+    omp_set_lock (&lock);
+    if ( sum > smax ) smax = sum;
+    omp_unset_lock (&lock);
+  }
+} /* Завершение параллельного фрагмента */
+printf ("Максимальная сумма равна %f\n",smax);
+omp_destroy_lock (&lock);
+\end{lstlisting}
+  {\scriptsize\raggedright\textbf{Примечание:} в книге перед \texttt{for} стоит
+  лишняя \texttt{\{}; аналогично Примеру~5.9, внешнее несинхронизированное чтение
+  \texttt{smax} без \texttt{atomic} образует гонку (безопаснее проверять
+  \texttt{sum > smax} внутри замка или согласовать чтения/записи через \texttt{atomic}).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 59
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  \begin{itemize}
+    \item Директива \texttt{barrier}~--- определяет точку синхронизации, которую
+          должны достигнуть все потоки для продолжения вычислений (директива
+          должна быть вложена в блок)
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.35em]
+#pragma omp barrier newline
+\end{lstlisting}
+
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда написано
+  «процессы» вместо «потоки» и «директива должны». Барьер должны согласованно
+  встречать все потоки команды (его нельзя помещать внутри распределённого цикла
+  \texttt{omp for} или в ветвь одного потока).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 60
+\begin{frame}[fragile]{Директивы OpenMP}{Синхронизация}
+  {\small
+  \begin{itemize}
+    \item Директива \texttt{flush}~--- определяет точку синхронизации, в которой
+          системой должно быть обеспечено единое для всех потоков состояние памяти
+          (если потоком значение извлекалось для модификации, оно обязательно
+          должно быть записано в общую память)
+  \end{itemize}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+#pragma omp flush (list) newline
+\end{lstlisting}
+  {\small
+  \begin{itemize}
+    \item Если указан список \texttt{list}, то согласуются только указанные переменные
+    \item Директива \texttt{flush} неявно присутствует в директивах
+          \texttt{barrier}, \texttt{critical}, \texttt{ordered}, \texttt{parallel},
+          \texttt{for}, \texttt{sections}, \texttt{single}
+  \end{itemize}}
+
+  {\scriptsize\raggedright\textbf{Примечание:} в оригинале слайда употреблено
+  «процессов» и «восстанавливаются»; одиночный \texttt{flush} у пишущего потока
+  не достаточен для корректной синхронизации с читателем без ответного согласования.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 61
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{master}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{master}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Выполнение кода только главным потоком}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+#pragma omp parallel
+{
+  //code
+  #pragma omp master
+  {
+    // critical code
+  }
+  // code
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \medskip
+  {\scriptsize\raggedright\textbf{Примечание:} блок \texttt{master} выполняет
+  только главный поток (номер~\texttt{0}); остальные потоки обходят его без
+  ожидания. Неявного барьера у \texttt{master} нет~--- при необходимости
+  ожидания после него ставят явный \texttt{barrier} (либо используют \texttt{single}).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 62
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{critical}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{critical}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Критическая секция}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int x;
+x = 0;
+
+#pragma omp parallel
+{
+  #pragma omp critical
+    x = x + 1;
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \medskip
+  {\scriptsize\raggedright\textbf{Примечание:} каждый поток команды по очереди
+  увеличивает общий \texttt{x} (при 4~потоках итог равен~4, тогда как внутри
+  \texttt{single} инкремент выполнился бы один раз). Взаимное исключение
+  \texttt{critical} не создаёт барьера для всей команды.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 63
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{barrier}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{barrier}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Барьер}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i;
+
+#pragma omp parallel for
+  for (i=0;i<1000;i++)
+  {
+    printf("%d ",i);
+    #pragma omp barrier
+  }
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \medskip
+  {\scriptsize\raggedright\textbf{Важное замечание:} в показанном фрагменте
+  \texttt{\#pragma omp barrier} ошибочно вложен внутрь распределённого цикла
+  \texttt{omp for}, что запрещено стандартом OpenMP. Барьер размещают между
+  этапами (после завершения цикла), причём у \texttt{omp for} без \texttt{nowait}
+  в конце уже есть неявный барьер. В оригинале использованы типографские кавычки
+  в \texttt{printf}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 64
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{atomic}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{atomic}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Атомарная операция}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.35em,belowskip=0.35em]
+int i,index[N],x[M];
+
+#pragma omp parallel for \
+            shared(index,x)
+  for (i=0;i<N;i++)
+  {
+    #pragma omp atomic
+      x[index[i]] += count(i);
+  }
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \medskip
+  {\scriptsize\raggedright\textbf{Примечание:} перед накоплением массив
+  \texttt{x} нужно инициализировать нулями и гарантировать
+  \texttt{0 <= index[i] < M}. Директива \texttt{atomic} защищает только
+  обновление выбранной ячейки \texttt{x[index[i]]}, но не вычисления внутри
+  функции \texttt{count(i)} (она должна быть потокобезопасной).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 65
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{flush}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{flush}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Согласование значения переменных между потоками}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.2em,belowskip=0.15em]
+int x = 0;
+#pragma omp parallel sections \
+                      shared(x)
+{
+  #pragma omp section
+  { x=1;
+    #pragma omp flush
+  }
+  #pragma omp section
+    while (!x);
+}
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  {\scriptsize\raggedright\textbf{Важное замечание:} пример иллюстрирует идею
+  флага готовности, но некорректен без доработки: (1)~одиночный \texttt{flush} у
+  пишущего потока не заставляет цикл \texttt{while (!x)} в другом потоке
+  перечитывать \texttt{x} (нужен ответный \texttt{flush} либо атомарное чтение);
+  (2)~\texttt{sections} не гарантирует запуск двух потоков~--- при 1~потоке и
+  выборе ожидающей секции возможна взаимоблокировка.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 66
+\begin{frame}[fragile]{Синхронизация потоков}{\texttt{ordered}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \syncSidebar{ordered}
+    \end{column}
+    \begin{column}{0.61\textwidth}
+      {\small\textbf{Выделение упорядоченного блока в цикле}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.25em,belowskip=0.2em]
+int i,j,k;
+double x;
+#pragma omp parallel for ordered
+  for (i=0;i<N;i++)
+  {   k = rand(); x = 1.0;
+      for (j=0;j<k;j++) x=sin(x);
+      printf("No order: %d\n",i);
+    #pragma omp ordered
+      printf("Order: %d\n",i);
+  }
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \smallskip
+  {\scriptsize\raggedright\textbf{Примечание:} строки \texttt{No order}
+  печатаются в произвольном порядке, а \texttt{Order}~--- строго по возрастанию
+  \texttt{i}. Для запуска без гонки данных переменные \texttt{j}, \texttt{k},
+  \texttt{x} следует сделать приватными (\texttt{private(j,k,x)} либо объявить
+  внутри цикла); в оригинале слайда в \texttt{printf} типографские кавычки.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 67
+\begin{frame}[fragile]{Библиотека функций OpenMP}{Управление числом потоков}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+void omp_set_num_threads(int num_threads)
+\end{lstlisting}
+  \begin{itemize}
+    \item Позволяет назначить максимальное число потоков для использования в
+          следующей параллельной области (если это число разрешено менять
+          динамически). Вызывается из последовательной области программы
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+int omp_get_max_threads(void)
+\end{lstlisting}
+  \begin{itemize}
+    \item Возвращает максимальное число потоков
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.1em,belowskip=0.15em]
+int omp_get_num_threads(void)
+\end{lstlisting}
+  \begin{itemize}
+    \item Возвращает фактическое число потоков в параллельной области программы
+  \end{itemize}
+
+  {\scriptsize\raggedright\textbf{Примечание:} в последовательном участке
+  \texttt{omp\_get\_num\_threads()} возвращает~\texttt{1}; фактическое число
+  потоков в параллельной области также зависит от клауз (\texttt{num\_threads})
+  и динамической настройки.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 68
+\begin{frame}[fragile]{Библиотека функций OpenMP}{Номер потока, процессоры и контекст}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+int omp_get_thread_num(void)
+\end{lstlisting}
+  \begin{itemize}
+    \item Возвращает номер потока
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+int omp_get_num_procs(void)
+\end{lstlisting}
+  \begin{itemize}
+    \item Возвращает число процессоров, доступных приложению
+  \end{itemize}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=0.15em,belowskip=0.2em]
+int omp_in_parallel(void)
+\end{lstlisting}
+  \begin{itemize}
+    \item Возвращает \texttt{true}, если вызвана из параллельной области программы
+  \end{itemize}
+
+  \medskip
+  {\scriptsize\raggedright\textbf{Примечание:} в~C \texttt{omp\_in\_parallel()}
+  возвращает ненулевое значение (истина) или~\texttt{0} (ложь). На кластере
+  число видимых процессоров (\texttt{omp\_get\_num\_procs()}) может превышать
+  выделенную задаче квоту ядер.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 69
+\begin{frame}{Переменные окружения}
+  \begin{itemize}\setlength{\itemsep}{0.35em}\small
+    \item \textbf{\texttt{OMP\_SCHEDULE}}~--- определяет способ распределения
+          итераций в цикле, если в директиве \texttt{for} использована клауза
+          \texttt{schedule(runtime)}
+    \item \textbf{\texttt{OMP\_NUM\_THREADS}}~--- определяет число нитей для
+          исполнения параллельных областей приложения
+    \item \textbf{\texttt{OMP\_DYNAMIC}}~--- разрешает или запрещает динамическое
+          изменение числа нитей
+    \item \textbf{\texttt{OMP\_NESTED}}~--- разрешает или запрещает вложенный
+          параллелизм
+    \item Компилятор с поддержкой OpenMP определяет макрос
+          «\texttt{\_OPENMP}», который может использоваться для условной
+          компиляции отдельных блоков, характерных для параллельной версии
+          программы
+  \end{itemize}
+
+  \medskip
+  {\scriptsize\raggedright\textbf{Примечание:} переменная \texttt{OMP\_SCHEDULE}
+  действует только при \texttt{schedule(runtime)}. В современных версиях OpenMP
+  управление вложенным параллелизмом развито через \texttt{OMP\_MAX\_ACTIVE\_LEVELS},
+  а привязка потоков к ядрам задаётся через \texttt{OMP\_PLACES} и
+  \texttt{OMP\_PROC\_BIND}.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 70
+\begin{frame}{Заключение}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Данная лекция посвящена рассмотрению методов параллельного
+          программирования для вычислительных систем с общей памятью с
+          использованием технологии OpenMP.
+    \item В лекции проводится обзор технологии OpenMP:
+      \begin{itemize}\setlength{\itemsep}{0.2em}
+        \item Рассматриваются директивы OpenMP, позволяющие:
+          \begin{itemize}\setlength{\itemsep}{0.12em}
+            \item Определять параллельные области
+            \item Управлять областью видимости данных
+            \item Распределять вычисления между потоками
+            \item Выполнять операции редукции
+            \item Осуществлять операции синхронизации
+          \end{itemize}
+        \item Даётся обзор библиотечных функций OpenMP и используемых
+              переменных окружения
+      \end{itemize}
+  \end{itemize}
+
+  \smallskip
+  {\scriptsize\raggedright\textbf{Примечание:} на исходном слайде присутствуют
+  опечатки согласования («Данная лекция посвящен», пропущенная запятая,
+  «Распределять вычислений», «используемых переменные окружения»).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 71
+\begin{frame}{Вопросы для обсуждения}{Модель и директивы OpenMP}
+  \begin{itemize}\setlength{\itemsep}{0.14em}\footnotesize
+    \item Какие компьютерные платформы относятся к числу вычислительных систем с
+          общей памятью?
+    \item Какие подходы используются для разработки параллельных программ?
+    \item В чем состоят основы технологии OpenMP?
+    \item В чем состоит важность стандартизации средств разработки параллельных
+          программ?
+    \item В чем состоят основные преимущества технологии OpenMP?
+    \item Что понимается под параллельной программой в рамках технологии OpenMP?
+    \item Что понимается под понятием потока (thread)?
+    \item Какие возникают проблемы при использовании общих данных в параллельно
+          выполняемых потоках?
+    \item Какой формат записи директив OpenMP?
+    \item В чем состоит назначение директивы \textbf{\texttt{parallel}}?
+    \item В чем состоит понятие фрагмента, области и секции параллельной
+          программы?
+    \item Какой минимальный набор директив OpenMP позволяет начать разработку
+          параллельных программ?
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 72
+\begin{frame}{Вопросы для обсуждения}{Циклы и редукция}
+  \begin{itemize}\setlength{\itemsep}{0.14em}\footnotesize
+    \item Как определить время выполнения OpenMP программы?
+    \item Как осуществляется распараллеливание циклов в OpenMP? Какие условия
+          должны выполняться, чтобы циклы могли быть распараллелены?
+    \item Какие возможности имеются в OpenMP для управления распределением
+          итераций циклов между потоками?
+    \item Как определяется порядок выполнения итераций в распараллеливаемых
+          циклах в OpenMP?
+    \item Какие правила синхронизации вычислений в распараллеливаемых циклах в
+          OpenMP?
+    \item Как можно ограничить распараллеливание фрагментов программного кода с
+          невысокой вычислительной сложностью?
+    \item Как определяются общие и локальные переменные потоков?
+    \item Что понимается под операцией редукции?
+    \item Какие способы организации взаимоисключения могут быть использованы в
+          OpenMP?
+    \item Что понимается под атомарной (неделимой) операцией?
+    \item Как определяется критическая секция?
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 73
+\begin{frame}{Вопросы для обсуждения}{Синхронизация, управление и языки}
+  \begin{itemize}\setlength{\itemsep}{0.04em}\footnotesize
+    \item Какие операции имеются в OpenMP для переменных семафорного типа
+          (замков)?
+    \item Как осуществляется в OpenMP распараллеливание по задачам (директива
+          \textbf{\texttt{sections}})?
+    \item Как определяются однопотоковые участки параллельных фрагментов
+          (директивы \textbf{\texttt{single}} и \textbf{\texttt{master}})?
+    \item Как осуществляется синхронизация состояния памяти (директива
+          \textbf{\texttt{flush}})?
+    \item Как используются постоянные локальные переменные потоков (директивы
+          \textbf{\texttt{threadprivate}} и \textbf{\texttt{copyin}})?
+    \item Какие средства имеются в OpenMP для управления количеством создаваемых
+          потоков?
+    \item Что понимается под динамическим режимом создания потоков?
+    \item Как осуществляется управление вложенностью параллельных фрагментов?
+    \item В чем состоят особенности разработки параллельных программ с
+          использованием OpenMP на алгоритмическом языке Fortran?
+    \item Как обеспечивается единственность программного кода для
+          последовательного и параллельного вариантов программы?
+    \item Какие компиляторы обеспечивают поддержку технологии OpenMP?
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 74
+\begin{frame}{Обзор литературы}{Книги и учебные пособия}
+  \begin{itemize}\setlength{\itemsep}{0.2em}\footnotesize
+    \item В наиболее полном виде информация по параллельному программированию для
+          вычислительных систем с общей памятью с использованием OpenMP
+          содержится в:
+      \begin{itemize}\setlength{\itemsep}{0.12em}\scriptsize
+        \item Chandra, R., Dagum, L., Kohr, D., Maydan, D., McDonald, J., and
+              Menon, R. Parallel Programming in OpenMP. San Francisco, CA: Morgan
+              Kaufmann Publishers, 2000.
+      \end{itemize}
+    \item Краткое описание OpenMP приводится в:
+      \begin{itemize}\setlength{\itemsep}{0.12em}\scriptsize
+        \item Воеводин~В.~В., Воеводин~Вл.~В. Параллельные вычисления. --- СПб.:
+              БХВ-Петербург, 2002.
+        \item Немнюгин~С., Стесик~О. Параллельное программирование для
+              многопроцессорных вычислительных систем. --- СПб.: БХВ-Петербург,
+              2002.
+      \end{itemize}
+    \item Полезная информация представлена также в:
+      \begin{itemize}\setlength{\itemsep}{0.12em}\scriptsize
+        \item Антонов~А.~С. Параллельное программирование с использованием
+              технологии OpenMP: Учебное пособие. --- М.: Изд-во МГУ, 2009.
+        \item Kumar~V., Grama~A., Gupta~A., Karypis~G. Introduction to Parallel
+              Computing. 1994 (2nd edition, 2003).
+        \item Quinn~M.~J. Parallel Programming in C with MPI and OpenMP. ---
+              New York, NY: McGraw-Hill, 2004.
+      \end{itemize}
+  \end{itemize}
+
+  \smallskip
+  {\scriptsize\raggedright\textbf{Примечание:} список отражает историческую
+  библиографию курса; на исходном слайде присутствуют опечатки («Melon, R..»,
+  «2th edition», «в.»).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 75
+\begin{frame}{Темы заданий для самостоятельной работы}{Базовые задачи}
+  \begin{itemize}\setlength{\itemsep}{0.22em}\footnotesize
+    \item Разработайте программу для нахождения минимального (максимального)
+          значения среди элементов вектора.
+    \item Разработайте программу для вычисления скалярного произведения двух
+          векторов.
+    \item Разработайте программу для задачи вычисления определенного интеграла с
+          использованием метода прямоугольников:
+          \[
+            y = \int_{a}^{b} f(x)\,dx \approx h \sum_{i=0}^{N-1} f_i,\quad
+            f_i = f(x_i),\quad x_i = a + i\,h,\quad h = \frac{b - a}{N}
+          \]
+    \item Разработайте программу решения задачи поиска максимального значения
+          среди минимальных элементов строк матрицы (такая задача имеет место
+          для решения матричных игр):
+          \[
+            y = \max_{1 \le i \le N} \min_{1 \le j \le N} a_{ij}
+          \]
+  \end{itemize}
+
+  {\scriptsize\raggedright\textbf{Поправка к формуле интеграла:} на исходном
+  слайде записано $x_i = i\,h$, что верно только при $a = 0$; для произвольного
+  отрезка $[a, b]$ (метод левых прямоугольников) точка равна $x_i = a + i\,h$.\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 76
+\begin{frame}{Темы заданий для самостоятельной работы}{Сравнение стратегий}
+  \begin{itemize}\setlength{\itemsep}{0.18em}\footnotesize
+    \item Разработайте программу для задачи~4 при использовании матриц
+          специального типа (ленточных, треугольных и~т.п.). Определите время
+          выполнения программы и оцените получаемое ускорение. Выполните
+          вычислительные эксперименты при разных правилах распределения итераций
+          между потоками и сравните эффективность параллельных вычислений.
+    \item Реализуйте операцию редукции с использованием разных способов
+          организации взаимоисключения (атомарные операции, критические секции,
+          синхронизацию при помощи замков). Оцените эффективность разных
+          подходов. Сравните полученные результаты с быстродействием операции
+          редукции, выполняемой посредством параметра \texttt{reduction}
+          директивы \textbf{\texttt{for}}.
+    \item Разработайте программу для вычисления скалярного произведения для
+          последовательного набора векторов (исходные данные можно подготовить
+          заранее в отдельном файле). Ввод векторов и вычисление их произведения
+          следует организовать как две раздельные задачи, для распараллеливания
+          которых используйте директиву \textbf{\texttt{sections}}.
+  \end{itemize}
+
+  {\scriptsize\raggedright\textbf{Примечание:} для конвейерной схемы «ввод в
+  одной секции~--- вычисление в другой» одной директивы \texttt{sections}
+  недостаточно; требуется явная синхронизация готовности буфера (либо
+  подготовка данных до замеров).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 77
+\begin{frame}{Темы заданий для самостоятельной работы}{Масштабирование и вложенность}
+  \begin{itemize}\setlength{\itemsep}{0.32em}\footnotesize
+    \item Выполните вычислительные эксперименты с ранее разработанными
+          программами при различном количестве потоков (меньше, равно или
+          больше числа имеющихся вычислительных элементов). Определите время
+          выполнения программ и оцените получаемое ускорение.
+    \item Уточните, поддерживает ли используемый Вами компилятор вложенные
+          параллельные фрагменты. При наличии такой поддержки разработайте
+          программы с использованием и без использования вложенного
+          параллелизма. Выполните вычислительные эксперименты и оцените
+          эффективность разных подходов.
+    \item Разработайте программу для задачи~4 с использованием распараллеливания
+          циклов разного уровня вложенности. Выполните вычислительные
+          эксперименты и сравните полученные результаты. Оцените величину
+          накладных расходов на создание и завершение потоков.
+  \end{itemize}
+
+  \smallskip
+  {\scriptsize\raggedright\textbf{Примечание:} ускорение $S(p) = T_{\text{seq}}/T(p)$,
+  эффективность $E(p) = S(p)/p$. На исходном слайде допущены опечатки
+  («экспериментами», «Разработке»).\par}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 78
+\begin{frame}{Обзор литературы}{Ресурсы и дополнительные книги}
+  \begin{itemize}\setlength{\itemsep}{0.14em}\footnotesize
+    \item Достаточно много информации о технологии OpenMP содержится в сети
+          Интернет:
+      \begin{itemize}\setlength{\itemsep}{0.08em}\scriptsize
+        \item информационно-аналитический портал \texttt{www.parallel.ru} и
+              официальный ресурс \texttt{www.openmp.org}.
+      \end{itemize}
+    \item Дополнительная информация по разработке многопоточных программ
+          содержится в:
+      \begin{itemize}\setlength{\itemsep}{0.08em}\scriptsize
+        \item Вильямс~А. Системное программирование в Windows~2000 для
+              профессионалов. --- СПб.: БХВ-Петербург, 2001 (для ОС Windows).
+        \item Butenhof,~D.~R. Programming with POSIX Threads. --- Boston, MA:
+              Addison-Wesley Professional, 1997 (стандарт POSIX Threads).
+      \end{itemize}
+    \item Для рассмотрения общих вопросов параллельного программирования для
+          вычислительных систем с общей памятью может быть рекомендована работа:
+      \begin{itemize}\setlength{\itemsep}{0.08em}\scriptsize
+        \item Andrews,~G.~R. Foundations of Multithreaded, Parallel, and
+              Distributed Programming. --- Reading, MA: Addison-Wesley, 2000
+              (русский перевод: Эндрюс~Г.~Р. Основы многопоточного, параллельного
+              и распределённого программирования. --- М.: Издательский дом
+              «Вильямс», 2003).
+      \end{itemize}
+  \end{itemize}
+
+  {\scriptsize\raggedright\textbf{Примечание:} список отражает историческую
+  библиографию курса (актуальные спецификации~--- на \texttt{www.openmp.org/specifications/});
+  на исходном слайде в записи Butenhof опечатка года «(1007)» вместо 1997.\par}
+\end{frame}
+
+\end{document}
