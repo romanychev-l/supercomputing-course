@@ -1,0 +1,1912 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,decorations.pathreplacing,fit}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\definecolor{spbuBlue}{RGB}{0,98,175}
+\definecolor{spbuNavy}{RGB}{15,65,120}
+\definecolor{spbuBurgundy}{RGB}{145,25,45}
+\definecolor{spbuTeal}{RGB}{0,120,125}
+\definecolor{spbuGold}{RGB}{185,140,25}
+\definecolor{spbuCyan}{RGB}{195,245,248}
+\definecolor{spbuMint}{RGB}{200,252,200}
+\definecolor{spbuMem}{RGB}{150,205,255}
+\definecolor{codeBg}{RGB}{244,245,247}
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{spbuNavy},
+  commentstyle=\color{black!55},
+  stringstyle=\color{spbuBurgundy},
+  morekeywords={pragma,omp,parallel,for,sections,section,single,master,critical,atomic,barrier,flush,ordered,threadprivate,private,firstprivate,lastprivate,shared,default,none,reduction,copyin,copyprivate,schedule,static,dynamic,guided,runtime,nowait,if,num_threads,omp_lock_t},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!30},
+  backgroundcolor=\color{codeBg},
+  xleftmargin=3pt,
+  xrightmargin=3pt,
+  aboveskip=3pt,
+  belowskip=3pt,
+  escapeinside={(*@}{@*)}
+}
+
+\newcommand{\scopelist}[1]{%
+  \footnotesize
+  \textbf{Переменные, объявленные вне параллельного блока, определяются параметрами директив OpenMP:}
+  \begin{itemize}\setlength\itemsep{1pt}\tiny
+    \item \ifnum#1=1 \textbf{\color{spbuBurgundy}private}\else private\fi
+    \item \ifnum#1=2 \textbf{\color{spbuBurgundy}firstprivate}\else firstprivate\fi
+    \item \ifnum#1=3 \textbf{\color{spbuBurgundy}lastprivate}\else lastprivate\fi
+    \item \ifnum#1=4 \textbf{\color{spbuBurgundy}shared}\else shared\fi
+    \item \ifnum#1=5 \textbf{\color{spbuBurgundy}default}\else default\fi
+    \item \ifnum#1=6 \textbf{\color{spbuBurgundy}reduction}\else reduction\fi
+    \item \ifnum#1=7 \textbf{\color{spbuBurgundy}threadprivate}\else threadprivate\fi
+    \item \ifnum#1=8 \textbf{\color{spbuBurgundy}copyin}\else copyin\fi
+  \end{itemize}
+}
+
+\newcommand{\synclist}[1]{%
+  \footnotesize
+  \textbf{Директивы синхронизации потоков:}
+  \begin{itemize}\setlength\itemsep{2pt}\footnotesize
+    \item \ifnum#1=1 \textbf{\color{spbuBurgundy}master}\else master\fi
+    \item \ifnum#1=2 \textbf{\color{spbuBurgundy}critical}\else critical\fi
+    \item \ifnum#1=3 \textbf{\color{spbuBurgundy}barrier}\else barrier\fi
+    \item \ifnum#1=4 \textbf{\color{spbuBurgundy}atomic}\else atomic\fi
+    \item \ifnum#1=5 \textbf{\color{spbuBurgundy}flush}\else flush\fi
+    \item \ifnum#1=6 \textbf{\color{spbuBurgundy}ordered}\else ordered\fi
+  \end{itemize}
+}
+
+\title{Параллельное программирование с использованием OpenMP}
+\subtitle{Введение в суперкомпьютерные вычисления}
+\author{Автор исходного курса: В.\texorpdfstring{\,}{ }В.\texorpdfstring{\,}{ }Корхов (СПбГУ)\texorpdfstring{\\}{; }Автор переноса: stastashpulatov}
+\date{Источник: \texttt{01\_Лекции\_СПбГУ/hpc-lec05-openmp.pdf} (стр.\ 1--78)}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec05-openmp.pdf
+% source-page: 1
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% source-page: 2
+\begin{frame}{Содержание}
+  \begin{itemize}
+    \item Обзор технологии OpenMP
+    \item Директивы OpenMP
+      \begin{itemize}
+        \item Формат, области видимости, типы
+        \item Определение параллельной области
+        \item Управление областью видимости данных
+        \item Распределение вычислений между потоками
+        \item Операция редукции
+        \item Синхронизация
+        \item Совместимость директив и их параметров
+      \end{itemize}
+    \item Библиотека функций OpenMP
+    \item Переменные окружения
+  \end{itemize}
+\end{frame}
+
+% source-page: 3
+\begin{frame}{Обзор технологии OpenMP: общая память}
+  \small
+  \begin{itemize}
+    \item Интерфейс OpenMP задуман как стандарт параллельного программирования для многопроцессорных систем с общей памятью (SMP, ccNUMA, \ldots).
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+        % Left Processor
+        \draw[densely dotted, line width=0.8pt] (0,1.45) rectangle (2.95,4.1);
+        \node[font=\footnotesize] at (1.475,3.82) {Процессор};
+        \draw[fill=spbuCyan, draw=black!80] (0.25,2.65) rectangle (2.7,3.55);
+        \draw[densely dashed] (1.475,2.65) -- (1.475,3.55);
+        \node[font=\scriptsize] at (0.86,3.1) {Ядро};
+        \node[font=\scriptsize] at (2.09,3.1) {Ядро};
+        \draw[fill=spbuMint, draw=black!80] (0.55,1.65) rectangle (2.4,2.12);
+        \node[font=\scriptsize] at (1.475,1.885) {Кэш};
+        \draw[<->, >=Latex, thick] (1.475,2.14) -- (1.475,2.63);
+
+        % Right Processor
+        \draw[densely dotted, line width=0.8pt] (3.65,1.45) rectangle (6.6,4.1);
+        \node[font=\footnotesize] at (5.125,3.82) {Процессор};
+        \draw[fill=spbuCyan, draw=black!80] (3.9,2.65) rectangle (6.35,3.55);
+        \draw[densely dashed] (5.125,2.65) -- (5.125,3.55);
+        \node[font=\scriptsize] at (4.51,3.1) {Ядро};
+        \node[font=\scriptsize] at (5.74,3.1) {Ядро};
+        \draw[fill=spbuMint, draw=black!80] (4.2,1.65) rectangle (6.05,2.12);
+        \node[font=\scriptsize] at (5.125,1.885) {Кэш};
+        \draw[<->, >=Latex, thick] (5.125,2.14) -- (5.125,2.63);
+
+        % Shared Bus to RAM
+        \draw[line width=0.9pt] (1.475,1.45) -- (1.475,1.02) -- (5.125,1.02) -- (5.125,1.45);
+        \draw[-{Latex}, line width=0.8pt] (1.475,1.25) -- (1.475,1.45);
+        \draw[-{Latex}, line width=0.8pt] (5.125,1.25) -- (5.125,1.45);
+        \draw[-{Latex}, line width=0.9pt] (3.3,1.02) -- (3.3,0.62);
+
+        % RAM
+        \draw[fill=spbuMem, draw=black!85] (0.0,0.0) rectangle (6.6,0.62);
+        \node[font=\scriptsize, align=center] at (3.3,0.31) {Оперативная память};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small В общем виде системы с общей памятью описываются в виде модели параллельного компьютера с произвольным доступом к памяти (\textit{parallel random-access machine} --- PRAM).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 4
+\begin{frame}{Обзор технологии OpenMP: динамика развития стандарта}
+  \begin{itemize}
+    \item OpenMP Fortran API v1.0 (1997)
+    \item OpenMP C/C++ API v1.0 (1998)
+    \item OpenMP Fortran API v2.0 (2000)
+    \item OpenMP C/C++ API v2.0 (2002)
+    \item OpenMP C/C++, Fortran API v2.5 (2005)
+    \item OpenMP C/C++, Fortran API v3.0 (2008)
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{itemize}
+    \item Разработкой стандарта занимается организация \textbf{OpenMP Architecture Review Board}, в которую вошли представители крупнейших компаний --- разработчиков SMP-архитектур и программного обеспечения.
+  \end{itemize}
+  \vfill
+  {\scriptsize\color{black!65} Сведения о новых версиях стандарта (OpenMP 4.x--6.1) вынесены на итоговый слайд актуальности данных.}
+\end{frame}
+
+% source-page: 5
+\begin{frame}{Обзор технологии OpenMP: основания для достижения эффекта}
+  \begin{itemize}
+    \item Основания для достижения эффекта --- разделяемые потоками данные располагаются в общей памяти и для организации взаимодействия не требуется операций передачи сообщений.
+  \end{itemize}
+\end{frame}
+
+% source-page: 6
+\begin{frame}{Обзор технологии OpenMP: положительные стороны}
+  \begin{itemize}
+    \item \textbf{Поэтапное (инкрементальное) распараллеливание}
+      \begin{itemize}
+        \item Можно распараллеливать последовательные программы поэтапно, не меняя их структуру.
+      \end{itemize}
+    \item \textbf{Единственность разрабатываемого кода}
+      \begin{itemize}
+        \item Нет необходимости поддерживать одновременно последовательный и параллельный вариант программы, поскольку директивы игнорируются обычными компиляторами (в общем случае).
+      \end{itemize}
+    \item \textbf{Эффективность}
+      \begin{itemize}
+        \item Учёт и использование возможностей систем с общей памятью.
+      \end{itemize}
+    \item \textbf{Переносимость}
+      \begin{itemize}
+        \item Поддержка большим числом компиляторов под разные платформы и ОС, стандарт для распространённых языков C/C++, Fortran.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 7
+\begin{frame}{Принципы организации параллелизма (Fork--Join)}
+  \small
+  \begin{itemize}
+    \item Использование потоков (общее адресное пространство)
+    \item Пульсирующий (\textit{fork-join}) параллелизм
+  \end{itemize}
+  \vspace{0.3em}
+  \centering
+  \begin{tikzpicture}[scale=0.86, every node/.style={transform shape}]
+    % Top sequential diagram
+    \draw[black!22, line width=4.5pt, line cap=round] (0.5,3.2) -- (10.3,3.2);
+    \draw[black!65, line width=0.8pt] (0.5,3.2) -- (10.3,3.2);
+    \foreach \x/\w/\tit in {1.5/1.8/Parallel Task I, 3.6/2.0/Parallel Task II, 5.9/1.8/Parallel Task III} {
+      \node[font=\scriptsize] at (\x+0.5*\w, 3.72) {\tit};
+      \draw[fill=white, draw=black!75] (\x,2.9) rectangle (\x+\w,3.5);
+    }
+    % Colors inside top bar
+    \fill[green!55!black] (1.6,2.96) rectangle (2.15,3.44); \node[white,font=\tiny\bfseries] at (1.875,3.2) {A};
+    \fill[spbuNavy] (2.15,2.96) rectangle (2.68,3.44); \node[white,font=\tiny\bfseries] at (2.415,3.2) {B};
+    \fill[spbuBurgundy] (2.68,2.96) rectangle (3.2,3.44); \node[white,font=\tiny\bfseries] at (2.94,3.2) {C};
+
+    \fill[green!55!black] (3.7,2.96) rectangle (4.22,3.44); \node[white,font=\tiny\bfseries] at (3.96,3.2) {A};
+    \fill[spbuGold!85] (4.22,2.96) rectangle (4.6,3.44); \node[font=\tiny\bfseries] at (4.41,3.2) {B};
+    \fill[spbuNavy] (4.6,2.96) rectangle (5.12,3.44); \node[white,font=\tiny\bfseries] at (4.86,3.2) {C};
+    \fill[spbuBurgundy] (5.12,2.96) rectangle (5.5,3.44); \node[white,font=\tiny\bfseries] at (5.31,3.2) {D};
+
+    \fill[green!55!black] (6.0,2.96) rectangle (6.75,3.44); \node[white,font=\tiny\bfseries] at (6.375,3.2) {A};
+    \fill[spbuGold!85] (6.75,2.96) rectangle (7.6,3.44); \node[font=\tiny\bfseries] at (7.175,3.2) {B};
+
+    \node[font=\scriptsize] (mt1) at (0.3,2.55) {Master Thread};
+    \draw[->, >=Latex] (mt1.north east) -- (1.1,3.15);
+
+    % Bottom fork-join diagram
+    % Master backbone path along A
+    \draw[black!22, line width=5pt, line cap=round, line join=round]
+      (-0.6,0.95) -- (0.7,0.95) -- (1.45,1.85) -- (2.9,1.85) -- (3.65,0.95) --
+      (4.5,0.95) -- (5.2,1.85) -- (6.75,1.85) -- (7.45,0.95) --
+      (8.35,0.95) -- (8.9,1.35) -- (10.1,1.35) -- (10.65,0.95) -- (11.5,0.95);
+    \draw[black!65, line width=0.8pt] (-0.6,0.95) -- (0.7,0.95);
+    \draw[black!65, line width=0.8pt] (3.65,0.95) -- (4.5,0.95);
+    \draw[black!65, line width=0.8pt] (7.45,0.95) -- (8.35,0.95);
+    \draw[black!65, line width=0.8pt] (10.65,0.95) -- (11.5,0.95);
+
+    % Task I
+    \draw[densely dotted, black!45] (1.35,-0.15) rectangle (3.0,2.08);
+    \node[font=\scriptsize] at (2.175,2.28) {Parallel Task I};
+    \foreach \y/\col/\lbl in {1.85/{green!55!black}/A, 0.95/spbuNavy/B, 0.05/spbuBurgundy/C} {
+      \draw[dashed, black!60] (0.7,0.95) -- (1.45,\y) -- (2.9,\y) -- (3.65,0.95);
+      \fill[\col] (1.65,\y-0.14) rectangle (2.7,\y+0.14);
+      \node[white,font=\tiny\bfseries] at (2.175,\y) {\lbl};
+    }
+
+    % Task II
+    \draw[densely dotted, black!45] (5.1,-0.32) rectangle (6.85,2.08);
+    \node[font=\scriptsize] at (5.975,2.28) {Parallel Task II};
+    \foreach \y/\col/\lbl/\tcol in {1.85/{green!55!black}/A/white, 1.25/{spbuGold!85}/B/black, 0.55/spbuNavy/C/white, -0.1/spbuBurgundy/D/white} {
+      \draw[dashed, black!60] (4.5,0.95) -- (5.2,\y) -- (6.75,\y) -- (7.45,0.95);
+      \fill[\col] (5.45,\y-0.14) rectangle (6.5,\y+0.14);
+      \node[\tcol,font=\tiny\bfseries] at (5.975,\y) {\lbl};
+    }
+
+    % Task III
+    \draw[densely dotted, black!45] (8.8,0.28) rectangle (10.2,1.58);
+    \node[font=\scriptsize] at (9.5,1.8) {Parallel Task III};
+    \foreach \y/\col/\lbl/\tcol in {1.35/{green!55!black}/A/white, 0.52/{spbuGold!85}/B/black} {
+      \draw[dashed, black!60] (8.35,0.95) -- (8.9,\y) -- (10.1,\y) -- (10.65,0.95);
+      \fill[\col] (9.08,\y-0.14) rectangle (9.92,\y+0.14);
+      \node[\tcol,font=\tiny\bfseries] at (9.5,\y) {\lbl};
+    }
+
+    \node[font=\scriptsize] (mt2) at (-0.1,1.65) {Master Thread};
+    \draw[->, >=Latex] (mt2.south) -- (0.15,0.98);
+    \node[font=\tiny, anchor=east] at (11.5,-0.55) {* Источник: \url{http://en.wikipedia.org/wiki/OpenMP}};
+  \end{tikzpicture}
+\end{frame}
+
+% source-page: 8
+\begin{frame}{Принципы организации: работа директивы \texttt{parallel}}
+  \begin{itemize}
+    \item При выполнении обычного кода (вне параллельных областей) программа исполняется одним потоком (\textit{master thread}).
+    \item При появлении директивы \texttt{\#pragma omp parallel}\footnote{\scriptsize На исходном слайде сокращённо записано \texttt{\#parallel}; в C/C++ требуется полная форма \texttt{\#pragma omp parallel}.} происходит создание «команды» (\textit{team}) потоков для параллельного выполнения вычислений.
+    \item После выхода из области действия директивы \texttt{parallel} происходит синхронизация; все потоки, кроме \textit{master}, завершаются (или переводятся реализацией в пул ожидания).
+    \item Продолжается последовательное выполнение кода (до очередного появления директивы \texttt{\#pragma omp parallel}).
+  \end{itemize}
+\end{frame}
+
+% source-page: 9
+\begin{frame}{Обзор технологии OpenMP: компиляторы (исторический срез)}
+  \begin{itemize}
+    \item Список на \url{http://openmp.org/wp/openmp-compilers/}
+    \item Версию 3.0 поддерживают:
+      \begin{itemize}
+        \item gcc с версии 4.4
+        \item IBM XL C/C++ V10.1, IBM XL Fortran V12.1
+        \item Sun Studio Express 7.08 Compilers
+      \end{itemize}
+    \item Версию 2.5 поддерживают:
+      \begin{itemize}
+        \item Intel C/C++, Visual Fortran Compilers 10.1
+        \item PathScale Compiler Suite
+      \end{itemize}
+    \item Версию 2.0 поддерживают:
+      \begin{itemize}
+        \item MS VS 2005, 2008
+      \end{itemize}
+  \end{itemize}
+  \vfill
+  {\scriptsize\color{black!65} Примечание: приведённый перечень отражает состояние на 2008--2009 гг.; актуальные сведения см.\ на заключительном слайде.}
+\end{frame}
+
+% source-page: 10
+\begin{frame}{Обзор технологии OpenMP: структура}
+  \begin{itemize}
+    \item Набор директив компилятора
+    \item Библиотека функций
+    \item Набор переменных окружения
+  \end{itemize}
+  \vspace{1em}
+  \begin{itemize}
+    \item Изложение материала будет проводиться на примере \textbf{C/C++}.
+  \end{itemize}
+\end{frame}
+
+% source-page: 11
+\begin{frame}[fragile]{Директивы OpenMP: формат записи}
+  \begin{itemize}
+    \item Формат:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp (*@имя\_директивы@*) [clause, ...]
+  \end{lstlisting}
+  \vspace{0.5em}
+  \begin{itemize}
+    \item Пример:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel default(shared) private(beta, pi)
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 12
+\begin{frame}{Директивы OpenMP: статический и динамический контекст}
+  \centering
+  \begin{tikzpicture}[scale=0.88, every node/.style={transform shape}]
+    % Left box root.cpp
+    \fill[black!22] (-0.05,2.65) rectangle (4.05,5.35);
+    \node[anchor=north west, font=\ttfamily\small\bfseries] at (0.08,5.25) {root.cpp};
+    \node[anchor=north west, align=left, font=\ttfamily\footnotesize] at (0.08,4.7) {%
+      \#pragma omp parallel\\
+      \{\\
+      \quad TypeThreadNum();\\
+      \}
+    };
+
+    % Left burgundy brace -> Static context
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, spbuBurgundy, line width=1.6pt]
+      (-0.22,4.62) -- (-0.22,3.18);
+    \draw[->, >=Latex, line width=0.7pt] (-0.42,1.95) -- (-0.70,1.95) -- (-0.70,3.9) -- (-0.36,3.9);
+    \node[anchor=north west, align=left, font=\scriptsize, text width=3.1cm] at (-0.30,2.45) {%
+      Статический (лексический) контекст параллельной области, параллельный фрагмент%
+    };
+
+    % + sign and middle teal braces
+    \draw[decorate, decoration={brace, amplitude=5pt}, spbuTeal, line width=1.6pt]
+      (4.18,4.62) -- (4.18,3.18);
+    \draw[spbuTeal, line width=1.6pt] (4.34,3.9) -- (4.73,3.9);
+    \node[font=\footnotesize\bfseries] at (4.53,4.12) {+};
+    \draw[decorate, decoration={brace, amplitude=5pt, mirror}, spbuTeal, line width=1.6pt]
+      (4.90,4.62) -- (4.90,2.85);
+
+    % Right box node.cpp
+    \fill[black!22] (5.12,2.65) rectangle (10.75,5.35);
+    \node[anchor=north west, font=\ttfamily\small\bfseries] at (5.25,5.25) {node.cpp};
+    \node[anchor=north west, align=left, font=\ttfamily\footnotesize] at (5.25,4.7) {%
+      void TypeThreadNum() \{\\
+      \quad int num;\\
+      \quad num = omp\_get\_thread\_num();\\
+      \quad \textcolor{spbuBurgundy}{\textbf{\#pragma omp critical}}\\
+      \quad \quad printf("Hello from \%d\textbackslash n", num);\\
+      \}
+    };
+
+    % Arrows to Dynamic context & Orphaned directives
+    \draw[->, >=Latex, line width=0.7pt] (3.55,1.88) -- (4.42,3.72);
+    \node[anchor=north west, align=left, font=\scriptsize, text width=3.9cm] at (2.85,1.85) {%
+      \textbf{Динамический контекст} параллельной области (включает статический контекст), параллельная область%
+    };
+
+    \draw[->, >=Latex, line width=0.7pt] (8.15,1.95) -- (7.65,2.65);
+    \node[anchor=north west, align=left, font=\scriptsize, text width=3.7cm] at (7.05,1.92) {%
+      Отделяемые (\textit{orphaned}) директивы могут появляться вне параллельного фрагмента%
+    };
+  \end{tikzpicture}
+\end{frame}
+
+% source-page: 13
+\begin{frame}{Директивы OpenMP: типы директив}
+  \begin{itemize}
+    \item Определение параллельной области
+    \item Разделение работы
+    \item Синхронизация
+  \end{itemize}
+\end{frame}
+
+% source-page: 14
+\begin{frame}{Определение параллельной области: директива \texttt{parallel}}
+  \begin{itemize}
+    \item Директива \texttt{parallel} (основная директива OpenMP).
+    \item Когда основной поток выполнения достигает директиву \texttt{parallel}, создаётся набор (\textit{team}) потоков; входной поток является основным потоком этого набора (\textit{master thread}) и имеет номер \texttt{0}.
+    \item Код области дублируется или разделяется между потоками для параллельного выполнения.
+    \item В конце области обеспечивается синхронизация потоков --- выполняется ожидание завершения вычислений всех потоков; далее все потоки завершаются --- дальнейшие вычисления продолжает выполнять только основной поток.
+  \end{itemize}
+\end{frame}
+
+% source-page: 15
+\begin{frame}[fragile]{Определение параллельной области: формат \texttt{parallel}}
+  \begin{itemize}
+    \item Формат директивы \texttt{parallel}:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel [clause ...] newline
+  structured_block
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Возможные параметры (\textit{clause}):
+  \end{itemize}
+  \begin{lstlisting}
+if (scalar_expression)
+private (list)
+firstprivate (list)
+default (shared | none)
+shared (list)
+copyin (list)
+reduction (operator: list)
+num_threads (integer-expression)
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 16
+\begin{frame}{Определение параллельной области: число потоков и \texttt{if}}
+  \begin{itemize}
+    \item Количество потоков (по убыванию старшинства):
+      \begin{itemize}
+        \item \texttt{num\_threads(N)} --- параметр директивы \texttt{parallel};
+        \item \texttt{omp\_set\_num\_threads()};
+        \item переменная окружения \texttt{OMP\_NUM\_THREADS};
+        \item число, равное количеству процессоров, которое «видит» операционная система.
+      \end{itemize}
+    \vspace{0.4em}
+    \item Параметр (\textit{clause}) \texttt{if} --- если условие в \texttt{if} не выполняется, то дополнительные потоки не создаются (блок выполняется одним потоком).\footnote{\scriptsize В оригинале слайда написано «процессы не создаются»; в модели OpenMP речь идёт о потоках.}
+  \end{itemize}
+\end{frame}
+
+% source-page: 17
+\begin{frame}[fragile]{Структурированный блок и первая программа (кн.\ с.\ 132)}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      Для блока (как и для блоков всех других директив OpenMP) должно выполняться правило \textbf{«один вход --- один выход»}: передача управления извне внутрь блока и из блока наружу не допускается.
+      \begin{itemize}\setlength\itemsep{2pt}
+        \item На входе в \texttt{parallel} создаётся группа (\textit{team}) из $N$ потоков; исходный поток становится \textit{master thread} (номер 0).
+        \item Код блока дублируется или распределяется между потоками.
+        \item В конце выполняется барьерная синхронизация; лишние потоки завершаются или приостанавливаются в пуле до следующей параллельной области.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+#include <stdio.h>
+#include <omp.h>
+int main(void) {
+  /* (*@Выделение параллельного@*)
+     (*@фрагмента@*) */
+#pragma omp parallel
+  {
+    printf("Hello World !\n");
+  } /* (*@Завершение фрагмента@*) */
+  return 0;
+}
+      \end{lstlisting}
+      \centering\scriptsize\textit{Пример 5.1. Первая параллельная программа на OpenMP} (подключение \texttt{<omp.h>} обязательно при вызове функций API; здесь также добавлены \texttt{<stdio.h>} и \texttt{int main(void)}).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 18
+\begin{frame}{Управление областью видимости данных}
+  \begin{itemize}
+    \item Управление областью видимости обеспечивается при помощи параметров (\textit{clause}) директив:
+    \vspace{0.4em}
+    \begin{center}
+      \texttt{private, firstprivate, lastprivate, shared, default, reduction, copyin}
+    \end{center}
+    \vspace{0.4em}
+    которые определяют, какие соотношения существуют между переменными последовательных и параллельных фрагментов выполняемой программы.
+  \end{itemize}
+\end{frame}
+
+% source-page: 19
+\begin{frame}[fragile]{Управление областью видимости: \texttt{shared} и \texttt{private}}
+  \begin{itemize}
+    \item Параметр \texttt{shared} определяет список переменных, которые будут общими для всех потоков параллельной области; правильность использования таких переменных должна обеспечиваться программистом:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel shared(list)
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Параметр \texttt{private} определяет список переменных, которые будут локальными для каждого потока; переменные создаются в момент формирования потоков параллельной области; начальное значение переменных является неопределённым:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel private(list)
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 20
+\begin{frame}[fragile]{Пример использования директивы \texttt{parallel}}
+  \begin{lstlisting}
+#include <stdio.h>
+#include <omp.h>
+
+int main(void) {
+  int nthreads, tid;
+  // (*@Создание параллельной области@*)
+  #pragma omp parallel private(tid)
+  {
+    // (*@Печать номера потока@*)
+    tid = omp_get_thread_num();
+    printf("Hello World from thread = %d\n", tid);
+    // (*@Печать количества потоков --- только master@*)
+    if (tid == 0) {
+      nthreads = omp_get_num_threads();
+      printf("Number of threads = %d\n", nthreads);
+    }
+  } // (*@Завершение параллельной области@*)
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 21
+\begin{frame}[fragile]{Параметры \texttt{firstprivate} и \texttt{lastprivate}}
+  \begin{itemize}
+    \item Параметр \texttt{firstprivate} позволяет создать локальные переменные потоков, которые перед использованием инициализируются значениями исходных переменных:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel firstprivate(list)
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Параметр \texttt{lastprivate} позволяет создать локальные переменные потоков, значения которых запоминаются в исходных переменных после завершения параллельной области (используются значения потока, выполнившего последнюю итерацию цикла или последнюю секцию):
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp parallel lastprivate(list)
+  \end{lstlisting}
+  {\scriptsize\color{spbuBurgundy} Примечание: в стандарте OpenMP параметр \texttt{lastprivate} допустим на конструкциях распределения работы (\texttt{for}, \texttt{sections}, \texttt{parallel for}), а не на простом \texttt{parallel}.}
+\end{frame}
+
+% source-page: 22
+\begin{frame}{Схема работы \texttt{lastprivate} (кн.\ с.\ 143, Рис.\ 5.5)}
+  \begin{columns}[c]
+    \begin{column}{0.53\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.75, every node/.style={transform shape}]
+        % Top label & sum box
+        \node[font=\footnotesize\ttfamily] at (2.8,4.95) {\#pragma omp parallel for lastprivate(sum)};
+        \node[draw, rectangle, minimum width=0.95cm, minimum height=0.45cm, font=\scriptsize\ttfamily] (sumtop) at (2.8,4.28) {sum};
+        % Outer dashed rectangle
+        \draw[dashed, thick] (0.15,1.05) rectangle (5.45,3.3);
+        % 3 Thread dashed rounded rectangles + ovals
+        \foreach \i/\x in {1/0.95, 2/2.8, 3/4.65} {
+          \draw[densely dotted, rounded corners=4pt] (\x-0.55,1.25) rectangle (\x+0.55,3.05);
+          \node[draw, ellipse, minimum width=0.82cm, minimum height=0.42cm, font=\scriptsize\ttfamily] (s\i a) at (\x,2.7) {sum};
+          \node[font=\scriptsize] at (\x,2.15) {\dots};
+          \node[draw, ellipse, minimum width=0.82cm, minimum height=0.42cm, font=\scriptsize\ttfamily] (s\i b) at (\x,1.6) {sum};
+          \draw[dashed, -{Latex}] (sumtop.south) -- (2.8,3.62) -| (\x,3.05);
+        }
+        \node[font=\scriptsize] at (1.88,2.15) {\dots};
+        \node[font=\scriptsize] at (3.72,2.15) {\dots};
+
+        % Bottom sum box
+        \node[draw, rectangle, minimum width=0.95cm, minimum height=0.45cm, font=\scriptsize\ttfamily] (sumbot) at (2.8,0.25) {sum};
+        \draw[dashed, -{Latex}] (s3b.south) -- (sumbot.east);
+
+        % Annotations on right
+        \node[font=\scriptsize, anchor=west] (thr) at (5.75,3.85) {потоки};
+        \draw[-{Latex}] (thr.south west) -- (4.85,3.06);
+        \draw[-{Latex}] (thr.south west) -- (3.00,3.06);
+        \draw[-{Latex}] (thr.south west) -- (1.15,3.06);
+
+        \node[font=\scriptsize, align=left, anchor=west] (loc) at (5.75,0.65) {локальные\\переменные\\потоков};
+        \draw[-{Latex}] (loc.west) -- (4.7,1.4);
+        \draw[-{Latex}] (loc.west) -- (2.85,1.4);
+        \draw[-{Latex}] (loc.west) -- (1.0,1.4);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item Для переменной \texttt{sum}, указанной как \texttt{lastprivate}, создаются локальные копии в каждом потоке.
+        \item По завершении цикла значение из потока, выполнившего последнюю итерацию, переписывается в исходную \texttt{sum}.
+        \item Для совместного объединения вкладов всех потоков используется операция редукции (\texttt{reduction}).
+      \end{itemize}
+      \vspace{0.3em}
+      {\scriptsize\color{black!65} На оригинальном рисунке опечатка \texttt{\#pragma omp for parallel}; в C/C++ верный порядок: \texttt{parallel for}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 23
+\begin{frame}[fragile]{Условия распараллеливания \texttt{if} и \texttt{nowait} (кн.\ с.\ 141)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{3pt}
+        \item Конец цикла \texttt{for} по умолчанию служит барьером. Параметр \texttt{nowait} отменяет его внутри \texttt{parallel}, позволяя потокам продолжать работу дальше, не дожидаясь отстающих.
+        \item Организация потоков вносит накладные расходы: параллелизм выгоден, когда сокращение счёта превышает эти затраты.
+        \item Параметр \texttt{if(условие)} директивы \texttt{parallel}: если условие ложно, фрагмент выполняется последовательно одним потоком.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.5}{7.6}\selectfont,aboveskip=1pt,belowskip=1pt]
+#include <stdio.h>
+#include <omp.h>
+#define NMAX 1000
+#define LIMIT 100
+int main(void) {
+  int i, j;
+  float sum, a[NMAX][NMAX];
+  // <(*@инициализация данных@*)>
+  #pragma omp parallel for shared(a) \
+    private(i, j, sum) if (NMAX > LIMIT)
+  for (i = 0; i < NMAX; i++) {
+    sum = 0;
+    for (j = 0; j < NMAX; j++)
+      sum += a[i][j];
+    printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+           i, sum);
+  }
+  return 0;
+}
+      \end{lstlisting}
+      {\tiny\color{black!65} Пример 5.6 (исправлена лишняя \texttt{\{} перед \texttt{for} и тип \texttt{sum} согласован с \texttt{\%f}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 24
+\begin{frame}[fragile]{Области видимости переменных: \texttt{private}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{1}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Своя локальная переменная в каждом потоке}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int num;
+#pragma omp parallel private(num)
+{
+  num = omp_get_thread_num();
+  printf("%d\n", num);
+}
+      \end{lstlisting}
+      {\scriptsize\color{black!65} Примечание: в оригинале пропущена \texttt{;} после \texttt{omp\_get\_thread\_num()} и использованы типографские кавычки.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 25
+\begin{frame}[fragile]{Области видимости переменных: \texttt{firstprivate}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{2}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Локальная переменная с инициализацией}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int num = 5;
+#pragma omp parallel \
+            firstprivate(num)
+{
+  printf("%d\n", num);
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 26
+\begin{frame}[fragile]{Области видимости переменных: \texttt{lastprivate}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{3}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Локальная переменная с сохранением последнего значения (в последовательном исполнении)}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int i, j;
+#pragma omp parallel for \
+            lastprivate(j)
+  for (i = 0; i < 100; i++) j = i;
+
+printf("(*@Последний@*) j = %d\n", j);
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 27
+\begin{frame}[fragile]{Области видимости переменных: \texttt{shared}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{4}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Разделяемая (общая) переменная}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int i, j;
+#pragma omp parallel for \
+            shared(j)
+  for (i = 0; i < 100; i++) j = i;
+
+printf("j = %d\n", j);
+      \end{lstlisting}
+      {\scriptsize\color{spbuBurgundy} Внимание: одновременная запись в общую \texttt{j} без синхронизации вызывает гонку данных (неопределённое поведение в C/C++).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 28
+\begin{frame}[fragile]{Области видимости переменных: \texttt{default}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{5}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Задание области видимости не указанных явно переменных}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int i, k, n = 2;
+#pragma omp parallel shared(n) \
+            default(private)
+{
+  i = omp_get_thread_num() / n;
+  k = omp_get_thread_num() % n;
+  printf("%d %d %d\n", i, k, n);
+}
+      \end{lstlisting}
+      {\scriptsize\color{black!65} В C/C++ стандартной переносимой формой является \texttt{default(shared | none)}; \texttt{default(private)} поддерживается в Fortran и отдельных расширениях.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 29
+\begin{frame}[fragile]{Области видимости переменных: \texttt{reduction}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{6}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Переменная для выполнения редукционной операции}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int i, s = 0;
+#pragma omp parallel for \
+            reduction(+:s)
+  for (i = 0; i < 100; i++)
+    s += i;
+
+printf("Sum: %d\n", s);
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 30
+\begin{frame}[fragile]{Области видимости переменных: \texttt{threadprivate}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{7}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Объявление глобальных переменных локальными для потоков}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int x;
+#pragma omp threadprivate(x)
+
+int main(void) {
+  /* ... */
+  return 0;
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 31
+\begin{frame}[fragile]{Области видимости переменных: \texttt{copyin}}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \scopelist{8}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{Объявление глобальных переменных локальными для потоков с инициализацией}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int x;
+#pragma omp threadprivate(x)
+
+int main(void) {
+  x = 7;
+  #pragma omp parallel copyin(x)
+  {
+    /* ... */
+  }
+  return 0;
+}
+      \end{lstlisting}
+      {\scriptsize\color{black!65} На оригинальном слайде ошибочно стояла отдельная строка \texttt{\#pragma omp copyin(x)}; \texttt{copyin} --- параметр директивы \texttt{parallel}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 32
+\begin{frame}{Распределение вычислений между потоками}
+  \begin{itemize}
+    \item Существует 3 директивы для распределения вычислений в параллельной области:
+      \begin{itemize}
+        \item \texttt{DO / for} --- распараллеливание циклов по данным;
+        \item \texttt{sections} --- распараллеливание раздельных фрагментов кода (функциональное распараллеливание);
+        \item \texttt{single} --- директива для указания последовательного выполнения кода.
+      \end{itemize}
+    \vspace{0.4em}
+    \item Начало выполнения директив по умолчанию \textbf{не синхронизируется}.
+    \item Завершение директив по умолчанию является \textbf{синхронным}.
+  \end{itemize}
+\end{frame}
+
+% source-page: 33
+\begin{frame}[fragile]{Распределение вычислений: директива \texttt{for}}
+  \begin{itemize}
+    \item Формат директивы \texttt{for}:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp for [clause ...]
+  for loop
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Возможные параметры (\textit{clause}):
+  \end{itemize}
+  \begin{lstlisting}
+private(list)
+firstprivate(list)
+lastprivate(list)
+reduction(operator: list)
+ordered
+schedule(kind[, chunk_size])
+nowait
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 34
+\begin{frame}[fragile]{Распараллеливание цикла и объединение директив (кн.\ с.\ 137)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.4}{7.5}\selectfont]
+#pragma omp parallel \
+        shared(a) private(i, j, sum)
+{
+  #pragma omp for
+  for (i = 0; i < NMAX; i++) {
+    sum = 0;
+    for (j = 0; j < NMAX; j++)
+      sum += a[i][j];
+    printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+           i, sum);
+  }
+}
+      \end{lstlisting}
+      \centering\scriptsize\textit{Пример 5.2.} \texttt{parallel} + вложенная \texttt{for}.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \scriptsize Если в блоке \texttt{parallel} нет ничего, кроме директивы \texttt{for}, их объединяют в \texttt{parallel for}:
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.4}{7.5}\selectfont]
+#pragma omp parallel for \
+        shared(a) private(i, j, sum)
+for (i = 0; i < NMAX; i++) {
+  sum = 0;
+  for (j = 0; j < NMAX; j++)
+    sum += a[i][j];
+  printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+         i, sum);
+}
+      \end{lstlisting}
+      {\tiny\color{black!65} В объединённой форме цикл должен идти сразу за директивой (без лишней \texttt{\{} из оригинала); тип \texttt{sum} --- \texttt{float}/\texttt{double}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 35
+\begin{frame}[fragile]{Управление порядком: директива \texttt{ordered} (кн.\ с.\ 140)}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{3pt}
+        \item При распараллеливании цикла очерёдность выполнения итераций не фиксирована.
+        \item Чтобы сохранить порядок последовательной программы для отдельного участка (например, печати), у \texttt{for} указывают параметр \texttt{ordered}, а сам участок помечают \texttt{\#pragma omp ordered}.
+        \item Остальная часть итераций по-прежнему исполняется параллельно; директива \texttt{ordered} может встречаться в теле цикла не более одного раза и способна вызывать задержки.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+#pragma omp parallel for ordered \
+  shared(a) private(i, j, sum) \
+  schedule(dynamic, CHUNK)
+for (i = 0; i < NMAX; i++) {
+  sum = 0;
+  for (j = i; j < NMAX; j++)
+    sum += a[i][j];
+#pragma omp ordered
+  printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+         i, sum);
+}
+      \end{lstlisting}
+      {\tiny\color{black!65} Пример 5.5 (убрана лишняя внешняя \texttt{\{} перед \texttt{for}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 36
+\begin{frame}{Распределение итераций: параметр \texttt{schedule}}
+  \begin{itemize}
+    \item Распределение итераций в директиве \texttt{for} регулируется параметром (\textit{clause}) \texttt{schedule}:
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item \texttt{static} --- итерации делятся на блоки по \texttt{chunk} итераций и статически разделяются между потоками; если параметр \texttt{chunk} не определён, итерации делятся между потоками равномерно и непрерывно;
+        \item \texttt{dynamic} --- распределение итерационных блоков осуществляется динамически (по умолчанию \texttt{chunk=1});
+        \item \texttt{guided} --- размер итерационного блока уменьшается экспоненциально при каждом распределении; \texttt{chunk} определяет минимальный размер блока (по умолчанию \texttt{chunk=1});
+        \item \texttt{runtime} --- правило распределения определяется переменной \texttt{OMP\_SCHEDULE} (при использовании \texttt{runtime} параметр \texttt{chunk} задаваться не должен).
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 37
+\begin{frame}[fragile]{Пример директивы \texttt{for}: \texttt{schedule(dynamic,chunk)} и \texttt{nowait}}
+  \begin{lstlisting}
+#include <omp.h>
+#define CHUNK 100
+#define NMAX 1000
+
+int main(void) {
+  int i, n, chunk;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i = 0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0f;
+  n = NMAX; chunk = CHUNK;
+  #pragma omp parallel shared(a, b, c, n, chunk) private(i)
+  {
+    #pragma omp for schedule(dynamic, chunk) nowait
+    for (i = 0; i < n; i++)
+      c[i] = a[i] + b[i];
+  } // end of parallel section
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 38
+\begin{frame}[fragile]{Распределение вычислений: директива \texttt{sections}}
+  \begin{itemize}
+    \item Формат директивы \texttt{sections}:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp sections [clause ...] newline
+{
+  #pragma omp section newline
+    structured_block
+  #pragma omp section newline
+    structured_block
+}
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Возможные параметры (\textit{clause}):
+  \end{itemize}
+  \begin{lstlisting}
+private(list)
+firstprivate(list)
+lastprivate(list)
+reduction(operator: list)
+nowait
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 39
+\begin{frame}{Распределение вычислений: свойства \texttt{sections}}
+  \begin{itemize}
+    \item Директива \texttt{sections} --- распределение вычислений для раздельных фрагментов кода:
+      \begin{itemize}\setlength\itemsep{5pt}
+        \item фрагменты выделяются при помощи директивы \texttt{section};
+        \item каждый фрагмент выполняется однократно;
+        \item разные фрагменты могут выполняться разными потоками (при малом числе потоков один поток может выполнить несколько секций);
+        \item завершение директивы по умолчанию синхронизируется;
+        \item директивы \texttt{section} должны использоваться только в статическом контексте \texttt{sections}.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 40
+\begin{frame}[fragile]{Общая схема выполнения директивы \texttt{sections} (кн.\ с.\ 150, Рис.\ 5.6)}
+  \begin{columns}[c]
+    \begin{column}{0.43\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  #pragma omp section
+    <(*@блок\_программы@*)>
+  #pragma omp section
+    <(*@блок\_программы@*)>
+}
+      \end{lstlisting}
+      \vspace{0.2em}
+      \centering
+      \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+        \draw[-{Latex}, line width=1.1pt, spbuBlue] (1.6,3.85) -- (1.6,3.15);
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (1.8,3.55) {master thread};
+        \fill[black] (0.5,2.78) rectangle (2.7,3.12);
+        \node[white, font=\footnotesize\bfseries] at (1.6,2.95) {F O R K};
+
+        \fill[magenta!85!black] (0.55,1.88) rectangle (0.85,2.45);
+        \fill[spbuBlue!85] (1.5,1.88) rectangle (1.7,2.45);
+        \fill[magenta!85!black] (1.85,1.88) rectangle (2.15,2.45);
+        \foreach \x in {0.7, 1.2, 1.6, 2.0, 2.5} {
+          \draw[-{Latex}, line width=0.9pt, spbuBlue] (\x,2.78) -- (\x,1.58);
+        }
+        \node[fill=white, inner sep=1.2pt, font=\tiny\bfseries] at (1.6,2.16) {SECTIONS};
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (2.8,2.16) {team};
+
+        \fill[black] (0.5,1.24) rectangle (2.7,1.58);
+        \node[white, font=\footnotesize\bfseries] at (1.6,1.41) {J O I N};
+        \draw[-{Latex}, line width=1.1pt, spbuBlue] (1.6,1.24) -- (1.6,0.52);
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (1.8,0.88) {master thread};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{5pt}
+        \item Директивы \texttt{section} отмечают независимые участки кода, которые могут выполняться параллельно (для первой секции \texttt{section} необязательна).
+        \item В зависимости от числа потоков и секций поток выполняет одну или несколько секций; лишние потоки простаивают --- масштабирование ограничено.
+        \item Порядок выполнения секций стандартом не определён.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 41
+\begin{frame}[fragile]{Пример использования директивы \texttt{sections}}
+  \begin{lstlisting}
+#include <omp.h>
+#define NMAX 1000
+
+int main(void) {
+  int i, n;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i = 0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0f;
+  n = NMAX;
+  #pragma omp parallel shared(a, b, c, n) private(i)
+  {
+    #pragma omp sections nowait
+    {
+      #pragma omp section
+        for (i = 0; i < n/2; i++)   c[i] = a[i] + b[i];
+      #pragma omp section
+        for (i = n/2; i < n; i++)   c[i] = a[i] + b[i];
+    } // end of sections
+  } // end of parallel section
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 42
+\begin{frame}[fragile]{Объединение директив \texttt{parallel} и \texttt{for}/\texttt{sections}}
+  \begin{lstlisting}
+#include <omp.h>
+#define CHUNK 100
+#define NMAX 1000
+
+int main(void) {
+  int i, n, chunk;
+  float a[NMAX], b[NMAX], c[NMAX];
+  for (i = 0; i < NMAX; i++)
+    a[i] = b[i] = i * 1.0f;
+  n = NMAX;
+  chunk = CHUNK;
+  #pragma omp parallel for shared(a, b, c, n) \
+    schedule(static, chunk)
+  for (i = 0; i < n; i++)
+    c[i] = a[i] + b[i];
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 43
+\begin{frame}[fragile]{Операция редукции: параметр \texttt{reduction}}
+  \begin{itemize}
+    \item Параметр \texttt{reduction} определяет список переменных, для которых выполняется операция редукции:
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item перед выполнением параллельной области для каждого потока создаются копии этих переменных;
+        \item потоки формируют значения в своих локальных переменных;
+        \item при завершении параллельной области над всеми локальными значениями выполняются необходимые операции редукции, результаты которых запоминаются в исходных (глобальных) переменных.
+      \end{itemize}
+  \end{itemize}
+  \vspace{0.3em}
+  \begin{lstlisting}
+reduction (operator: list)
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 44
+\begin{frame}[fragile]{Пример использования параметра \texttt{reduction}}
+  \begin{lstlisting}
+#include <stdio.h>
+#include <omp.h>
+
+int main(void) { // vector dot product
+  int i, n, chunk;
+  float a[100], b[100], result;
+  n = 100; chunk = 10;
+  result = 0.0f;
+  for (i = 0; i < n; i++) {
+    a[i] = i * 1.0f; b[i] = i * 2.0f;
+  }
+  #pragma omp parallel for default(shared) \
+    schedule(static, chunk) reduction(+:result)
+  for (i = 0; i < n; i++)
+    result = result + (a[i] * b[i]);
+  printf("Final result = %f\n", result);
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 45
+\begin{frame}[fragile]{Правила записи параметра \texttt{reduction}}
+  \begin{itemize}
+    \item Возможный формат записи выражения внутри области:
+  \end{itemize}
+  \begin{lstlisting}
+x = x op expr
+x = expr op x
+x binop= expr
+x++, ++x, x--, --x
+  \end{lstlisting}
+  \begin{itemize}\setlength\itemsep{3pt}
+    \item \texttt{x} должна быть скалярной переменной (в базовом наборе OpenMP);
+    \item \texttt{expr} не должно ссылаться на \texttt{x};
+    \item \texttt{op} (\textit{operator}) --- неперегруженная операция вида: \texttt{+, -, *, /, \&, \^{}, |, \&\&, ||};
+    \item \texttt{binop} --- неперегруженная операция вида: \texttt{+, -, *, /, \&, \^{}, |}.
+  \end{itemize}
+  {\scriptsize\color{black!65} Примечание: в списке слайда смешаны формы обновления \texttt{x} и операторы \texttt{reduction(op:x)}; деление \texttt{/} не является встроенным оператором \texttt{reduction}.}
+\end{frame}
+
+% source-page: 46
+\begin{frame}[fragile]{Синхронизация: директивы \texttt{master} и \texttt{single}}
+  \begin{itemize}
+    \item Директива \texttt{master} определяет фрагмент кода, который должен быть выполнен только основным потоком; все остальные потоки пропускают данный фрагмент кода (завершение директивы по умолчанию \textbf{не синхронизируется}):
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp master newline
+  structured_block
+  \end{lstlisting}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Директива \texttt{single} определяет фрагмент кода, который должен быть выполнен только одним потоком (любым):
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp single [clause ...] newline
+  structured_block
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 47
+\begin{frame}[fragile]{Объединённый \texttt{parallel sections} и схема \texttt{single} (кн.\ с.\ 152)}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.1}{7.1}\selectfont,aboveskip=1pt,belowskip=1pt]
+total = 0;
+#pragma omp parallel sections \
+        shared(a, b) private(i, j)
+{
+  /* (*@Вычисление сумм строк и общей суммы@*) */
+  for (i = 0; i < NMAX; i++) {
+    sum = 0;
+    for (j = i; j < NMAX; j++) sum += a[i][j];
+    printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+           i, sum);
+    total = total + sum;
+  }
+#pragma omp section
+  /* (*@Копирование матрицы@*) */
+  for (i = 0; i < NMAX; i++)
+    for (j = i; j < NMAX; j++) b[i][j] = a[i][j];
+}
+printf("(*@Общая сумма матрицы равна@*) %f\n",
+       total);
+      \end{lstlisting}
+      {\tiny\color{black!65} Пример 5.12 (суммирует верхнетреугольную часть $j \ge i$).}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \scriptsize \textbf{5.7.1. Однопотоковые участки (\texttt{single}, \texttt{master}):}
+      блок \texttt{single} выполняет один поток; остальные ждут (если нет \texttt{nowait}).
+      \par\vspace{0.25em}
+      \begin{center}
+      \begin{tikzpicture}[scale=0.72, every node/.style={transform shape}]
+        \draw[-{Latex}, line width=1.1pt, spbuBlue] (1.6,3.7) -- (1.6,3.05);
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (1.78,3.4) {master thread};
+        \fill[black] (0.5,2.7) rectangle (2.7,3.03);
+        \node[white, font=\footnotesize\bfseries] at (1.6,2.865) {F O R K};
+
+        \fill[magenta!85!black] (1.68,1.82) rectangle (1.98,2.38);
+        \foreach \x in {0.7, 1.25, 1.83, 2.4} {
+          \draw[-{Latex}, line width=0.9pt, spbuBlue] (\x,2.7) -- (\x,1.52);
+        }
+        \node[fill=white, inner sep=1pt, font=\tiny\bfseries] at (1.83,2.10) {SINGLE};
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (2.8,2.10) {team};
+
+        \fill[black] (0.5,1.18) rectangle (2.7,1.51);
+        \node[white, font=\footnotesize\bfseries] at (1.6,1.345) {J O I N};
+        \draw[-{Latex}, line width=1.1pt, spbuBlue] (1.6,1.18) -- (1.6,0.52);
+        \node[anchor=west, font=\scriptsize\itshape\bfseries] at (1.78,0.85) {master thread};
+        \node[font=\scriptsize] at (1.6,0.22) {\textit{Рис.\ 5.7. Схема \texttt{single}}};
+      \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 48
+\begin{frame}[fragile]{Пример: директива \texttt{omp single}}
+  \begin{lstlisting}
+#include <stdio.h>
+#include <omp.h>
+
+int main(void) {
+  int i;
+  #pragma omp parallel private(i)
+  {
+    #pragma omp for
+      for (i = 0; i < 1000; i++) printf("%d ", i);
+    #pragma omp single
+      printf("I'm thread %d!\n", omp_get_thread_num());
+    #pragma omp for
+      for (i = 0; i < 1000; i++) printf("%d ", i);
+  }
+  return 0;
+}
+  \end{lstlisting}
+  {\scriptsize\color{black!65} Примечание: в оригинале слайда были пропущены префикс \texttt{omp\_} у \texttt{omp\_get\_thread\_num()} и аргумент \texttt{i} в \texttt{printf("\%d ")}.}
+\end{frame}
+
+% source-page: 49
+\begin{frame}[fragile]{Пример: директива \texttt{omp master}}
+  \begin{lstlisting}
+#include <stdio.h>
+#include <omp.h>
+
+int main(void) {
+  int i;
+  #pragma omp parallel private(i)
+  {
+    #pragma omp for
+      for (i = 0; i < 1000; i++) printf("%d ", i);
+    #pragma omp master
+      printf("I'm Master!\n");
+    #pragma omp for
+      for (i = 0; i < 1000; i++) printf("%d ", i);
+  }
+  return 0;
+}
+  \end{lstlisting}
+  {\scriptsize\color{black!65} Примечание: в оригинале пропущены аргумент \texttt{i} в \texttt{printf("\%d ")} и \texttt{;} после \texttt{Master}; у \texttt{master} нет неявного барьера.}
+\end{frame}
+
+% source-page: 50
+\begin{frame}[fragile]{Синхронизация: формат директивы \texttt{single}}
+  \begin{itemize}
+    \item Формат директивы \texttt{single}:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp single [clause ...] newline
+  structured_block
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возможные параметры (\textit{clause}):
+  \end{itemize}
+  \begin{lstlisting}
+private(list)
+firstprivate(list)
+copyprivate(list)
+nowait
+  \end{lstlisting}
+  \begin{itemize}
+    \item Один поток исполняет блок в \texttt{single}, остальные потоки приостанавливаются до завершения выполнения блока (при отсутствии \texttt{nowait}).
+  \end{itemize}
+  {\scriptsize\color{spbuBurgundy} Важно: в одной директиве \texttt{single} параметры \texttt{copyprivate} и \texttt{nowait} взаимоисключающи.}
+\end{frame}
+
+% source-page: 51
+\begin{frame}[fragile]{Синхронизация: директива \texttt{critical}}
+  \begin{itemize}
+    \item Директива \texttt{critical} определяет фрагмент кода, который должен выполняться только одним потоком в каждый текущий момент времени (критическая секция):
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{lstlisting}
+#pragma omp critical [(name)] newline
+  structured_block
+  \end{lstlisting}
+  \vspace{0.3em}
+  {\scriptsize\color{black!65} Примечание: в C/C++ имя критической секции заключается в круглые скобки, например \texttt{\#pragma omp critical(maximum)}.}
+\end{frame}
+
+% source-page: 52
+\begin{frame}[fragile]{Пример использования директивы \texttt{critical}}
+  \begin{lstlisting}
+#include <omp.h>
+
+int main(void) {
+  int x;
+  x = 0;
+  #pragma omp parallel shared(x)
+  {
+    #pragma omp critical
+      x = x + 1;
+  } // end of parallel section
+  return 0;
+}
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 53
+\begin{frame}[fragile]{Использование критических секций: максимум сумм строк (кн.\ с.\ 147)}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.3}{7.4}\selectfont]
+smax = -DBL_MAX;
+#pragma omp parallel for shared(a) \
+        private(i, j, sum)
+for (i = 0; i < NMAX; i++) {
+  sum = 0;
+  for (j = i; j < NMAX; j++)
+    sum += a[i][j];
+  printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+         i, sum);
+  if (sum > smax)
+#pragma omp critical
+    if (sum > smax)
+      smax = sum;
+}
+printf("(*@Максимальная сумма равна@*) %f\n",
+       smax);
+      \end{lstlisting}
+      {\tiny\color{black!65} Пример 5.9 (исправлена лишняя \texttt{\{} перед \texttt{for}).}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item Именованные критические секции (\texttt{\#pragma omp critical[(name)]}) позволяют разделить блокировки для независимых ресурсов.
+        \item Двойная проверка \texttt{if (sum > smax)} задумана для снижения числа входов в секцию, но повторный \texttt{if} внутри обязателен, иначе гонка уменьшит \texttt{smax}.
+        \item {\color{spbuBurgundy}\textbf{Ограничение:}} несинхронизированное внешнее чтение \texttt{smax} допускает гонку данных; в строгом коде сравнение вносят внутрь \texttt{critical} или защищают \texttt{atomic}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 54
+\begin{frame}[fragile]{Синхронизация: директива \texttt{atomic}}
+  \begin{itemize}
+    \item Директива \texttt{atomic} определяет переменную, доступ к которой (чтение/запись) должен быть выполнен как неделимая операция:
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp atomic newline
+  statement_expression
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возможный формат записи выражения:
+  \end{itemize}
+  \begin{lstlisting}
+x binop= expr ,  x++,  ++x,  x--,  --x
+  \end{lstlisting}
+  \begin{itemize}
+    \item \texttt{x} должна быть скалярной переменной;
+    \item \texttt{expr} не должно ссылаться на \texttt{x};
+    \item \texttt{binop} --- неперегруженная операция вида: \texttt{+, -, *, /, \&, \^{}, |, >>, <<}.
+  \end{itemize}
+\end{frame}
+
+% source-page: 55
+\begin{frame}[fragile]{Пример использования директивы \texttt{atomic} (кн.\ с.\ 146)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+total = 0;
+#pragma omp parallel for shared(a) \
+        private(i, j, sum)
+for (i = 0; i < NMAX; i++) {
+  sum = 0;
+  for (j = i; j < NMAX; j++)
+    sum += a[i][j];
+  printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+         i, sum);
+#pragma omp atomic
+  total = total + sum;
+}
+printf("(*@Общая сумма матрицы равна@*) %f\n",
+       total);
+      \end{lstlisting}
+      {\tiny\color{black!65} Пример 5.8 (суммируется верхнетреугольная часть $j \ge i$; убрана лишняя \texttt{\{} перед \texttt{for}).}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \scriptsize
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item Потоки обновляют общую переменную \texttt{total} напрямую; многие допустимые операции реализуются аппаратно.
+        \item При строгом C11/OpenMP предпочитают форму \texttt{\#pragma omp atomic update total += sum;}.
+        \item Вариант со строковым обновлением может проигрывать \texttt{reduction}, так как синхронизация происходит на каждой строке, а не один раз на поток.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 56
+\begin{frame}[fragile]{Библиотека функций OpenMP: замки (инициализация и удаление)}
+  \begin{itemize}
+    \item В качестве замков используются общие переменные типа \texttt{omp\_lock\_t}. Данные переменные должны использоваться только как параметры примитивов синхронизации.
+  \end{itemize}
+  \vspace{0.3em}
+  \begin{lstlisting}
+void omp_init_lock(omp_lock_t *lock)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Инициализирует замок, связанный с переменной \texttt{lock}.
+  \end{itemize}
+  \vspace{0.3em}
+  \begin{lstlisting}
+void omp_destroy_lock(omp_lock_t *lock)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Удаляет замок, связанный с переменной \texttt{lock}.
+  \end{itemize}
+\end{frame}
+
+% source-page: 57
+\begin{frame}[fragile]{Библиотека функций OpenMP: захват и освобождение замка}
+  \begin{lstlisting}
+void omp_set_lock(omp_lock_t *lock)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Заставляет вызвавший поток дождаться освобождения замка, а затем захватывает его.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{lstlisting}
+void omp_unset_lock(omp_lock_t *lock)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Освобождает замок, если он был захвачен потоком ранее.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{lstlisting}
+int omp_test_lock(omp_lock_t *lock)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Пробует захватить указанный замок. Если это невозможно, возвращает \texttt{false} (в C --- \texttt{0}).
+  \end{itemize}
+\end{frame}
+
+% source-page: 58
+\begin{frame}[fragile]{Пример замка с двойной проверкой (кн.\ с.\ 148--149)}
+  \begin{columns}[T]
+    \begin{column}{0.57\textwidth}
+      \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.2}{7.3}\selectfont,aboveskip=1pt,belowskip=1pt]
+omp_lock_t lock;
+omp_init_lock(&lock);
+smax = -DBL_MAX;
+#pragma omp parallel for shared(a) \
+        private(i, j, sum)
+for (i = 0; i < NMAX; i++) {
+  sum = 0;
+  for (j = i; j < NMAX; j++)
+    sum += a[i][j];
+  printf("(*@Сумма строки@*) %d (*@равна@*) %f\n",
+         i, sum);
+  if (sum > smax) {
+    omp_set_lock(&lock);
+    if (sum > smax) smax = sum;
+    omp_unset_lock(&lock);
+  }
+}
+printf("(*@Максимальная сумма равна@*) %f\n",
+       smax);
+omp_destroy_lock(&lock);
+      \end{lstlisting}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \scriptsize
+      \textbf{Пример 5.10.} Переработка примера с \texttt{critical} на явный замок \texttt{omp\_lock\_t}.
+      \vspace{0.4em}
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item Убрана лишняя \texttt{\{} перед \texttt{for}.
+        \item {\color{spbuBurgundy}\textbf{Ограничение:}} внешнее чтение \texttt{smax} вне замка создаёт гонку данных; для сохранения двойной проверки без гонки все обращения к \texttt{smax} (и внешнее чтение, и чтение/запись под замком) должны быть атомарными (\texttt{atomic read} / \texttt{atomic write}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 59
+\begin{frame}[fragile]{Синхронизация: директива \texttt{barrier}}
+  \begin{itemize}
+    \item Директива \texttt{barrier} определяет точку синхронизации, которую должны достигнуть все потоки команды для продолжения вычислений (директива должна быть вложена в параллельный блок).\footnote{\scriptsize В оригинале слайда: «процессы» и «должны быть вложена».}
+  \end{itemize}
+  \vspace{0.6em}
+  \begin{lstlisting}
+#pragma omp barrier newline
+  \end{lstlisting}
+\end{frame}
+
+% source-page: 60
+\begin{frame}[fragile]{Синхронизация: директива \texttt{flush}}
+  \begin{itemize}
+    \item Директива \texttt{flush} определяет точку синхронизации, в которой системой должно быть обеспечено единое для всех потоков состояние памяти (если потоком какое-либо значение извлекалось из памяти для модификации, изменённое значение обязательно должно быть записано в общую память):
+  \end{itemize}
+  \begin{lstlisting}
+#pragma omp flush (list) newline
+  \end{lstlisting}
+  \begin{itemize}
+    \item Если указан список \texttt{list}, то согласуются только указанные переменные.
+    \item Директива \texttt{flush} неявным образом присутствует в директивах \texttt{barrier}, \texttt{critical}, \texttt{ordered}, \texttt{parallel}, \texttt{for}, \texttt{sections}, \texttt{single}.
+  \end{itemize}
+\end{frame}
+
+% source-page: 61
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{master}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{1}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Выполнение кода только главным потоком}
+      \vspace{0.3em}
+      \begin{lstlisting}
+#pragma omp parallel
+{
+  // code
+  #pragma omp master
+  {
+    // single-thread code
+  }
+  // code (no implicit barrier!)
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 62
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{critical}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{2}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Критическая секция}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int x;
+x = 0;
+
+#pragma omp parallel
+{
+  #pragma omp critical
+    x = x + 1;
+}
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 63
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{barrier}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{3}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Барьер}
+      \vspace{0.2em}
+      \begin{lstlisting}
+int i;
+#pragma omp parallel for
+  for (i = 0; i < 1000; i++) {
+    printf("%d ", i);
+    #pragma omp barrier // (*@Ошибка вложения!@*)
+  }
+      \end{lstlisting}
+      {\scriptsize\color{spbuBurgundy} Внимание: размещать \texttt{\#pragma omp barrier} внутри распределённого цикла \texttt{omp for} запрещено стандартом OpenMP! Барьер ставится после цикла внутри \texttt{parallel}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 64
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{atomic}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{4}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Атомарная операция}
+      \vspace{0.3em}
+      \begin{lstlisting}
+int i, index[N], x[M];
+
+#pragma omp parallel for \
+            shared(index, x)
+  for (i = 0; i < N; i++) {
+    #pragma omp atomic
+      x[index[i]] += count(i);
+  }
+      \end{lstlisting}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 65
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{flush}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{5}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Согласование значения переменных между потоками}
+      \vspace{0.2em}
+      \begin{lstlisting}
+int x = 0;
+#pragma omp parallel sections shared(x)
+{
+  #pragma omp section
+  { x = 1;
+    #pragma omp flush
+  }
+  #pragma omp section
+    while (!x);
+}
+      \end{lstlisting}
+      {\scriptsize\color{spbuBurgundy} Примечание: это неполный учебный фрагмент --- чтение \texttt{x} в \texttt{while (!x)} не имеет синхронизации и требует как минимум 2 потоков во избежание зависания.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 66
+\begin{frame}[fragile]{Синхронизация потоков: \texttt{ordered}}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \synclist{6}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \textbf{Выделение упорядоченного блока в цикле}
+      \vspace{0.2em}
+      \begin{lstlisting}
+int i, j, k;
+double x;
+#pragma omp parallel for ordered
+  for (i = 0; i < N; i++) {
+    k = rand(); x = 1.0;
+    for (j = 0; j < k; j++) x = sin(x);
+    printf("No order: %d\n", i);
+    #pragma omp ordered
+      printf("Order: %d\n", i);
+  }
+      \end{lstlisting}
+      {\scriptsize\color{black!65} При запуске переменные \texttt{j, k, x} должны быть указаны как \texttt{private(j,k,x)} или объявлены внутри цикла.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 67
+\begin{frame}[fragile]{Библиотека функций OpenMP: управление числом потоков}
+  \begin{lstlisting}
+void omp_set_num_threads(int num_threads)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Позволяет назначить максимальное число потоков для использования в следующей параллельной области (если это число разрешено менять динамически). Вызывается из последовательной области программы.
+  \end{itemize}
+  \begin{lstlisting}
+int omp_get_max_threads(void)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возвращает максимальное число потоков.
+  \end{itemize}
+  \begin{lstlisting}
+int omp_get_num_threads(void)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возвращает фактическое число потоков в параллельной области программы.
+  \end{itemize}
+\end{frame}
+
+% source-page: 68
+\begin{frame}[fragile]{Библиотека функций OpenMP: идентификация и среда}
+  \begin{lstlisting}
+int omp_get_thread_num(void)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возвращает номер текущего потока.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{lstlisting}
+int omp_get_num_procs(void)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возвращает число процессоров, доступных приложению.
+  \end{itemize}
+  \vspace{0.2em}
+  \begin{lstlisting}
+int omp_in_parallel(void)
+  \end{lstlisting}
+  \begin{itemize}
+    \item Возвращает \texttt{true} (ненулевое значение в C), если вызвана из параллельной области программы.
+  \end{itemize}
+\end{frame}
+
+% source-page: 69
+\begin{frame}{Переменные окружения}
+  \begin{itemize}\setlength\itemsep{5pt}
+    \item \texttt{OMP\_SCHEDULE} --- определяет способ распределения итераций в цикле, если в директиве \texttt{for} использована клауза \texttt{schedule(runtime)}.
+    \item \texttt{OMP\_NUM\_THREADS} --- определяет число нитей для исполнения параллельных областей приложения.
+    \item \texttt{OMP\_DYNAMIC} --- разрешает или запрещает динамическое изменение числа нитей.
+    \item \texttt{OMP\_NESTED} --- разрешает или запрещает вложенный параллелизм.
+    \item Компилятор с поддержкой OpenMP определяет макрос \texttt{\_OPENMP}, который может использоваться для условной компиляции отдельных блоков, характерных для параллельной версии программы.
+  \end{itemize}
+\end{frame}
+
+% source-page: 70
+\begin{frame}{Заключение}
+  \begin{itemize}
+    \item Данная лекция посвящена рассмотрению методов параллельного программирования для вычислительных систем с общей памятью с использованием технологии OpenMP.
+    \item В лекции проводится обзор технологии OpenMP:
+      \begin{itemize}
+        \item рассматриваются директивы OpenMP, позволяющие:
+          \begin{itemize}
+            \item определять параллельные области;
+            \item управлять областью видимости данных;
+            \item распределять вычисления между потоками;
+            \item выполнять операции редукции;
+            \item осуществлять операции синхронизации;
+          \end{itemize}
+        \item даётся обзор библиотечных функций OpenMP и используемых переменных окружения.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 71
+\begin{frame}{Вопросы для обсуждения (ч.\ 1)}
+  \scriptsize
+  \begin{enumerate}\setlength\itemsep{2pt}
+    \item Какие компьютерные платформы относятся к числу вычислительных систем с общей памятью?
+    \item Какие подходы используются для разработки параллельных программ?
+    \item В чём состоят основы технологии OpenMP?
+    \item В чём состоит важность стандартизации средств разработки параллельных программ?
+    \item В чём состоят основные преимущества технологии OpenMP?
+    \item Что понимается под параллельной программой в рамках технологии OpenMP?
+    \item Что понимается под понятием потока (\textit{thread})?
+    \item Какие возникают проблемы при использовании общих данных в параллельно выполняемых потоках?
+    \item Какой формат записи директив OpenMP?
+    \item В чём состоит назначение директивы \texttt{parallel}?
+    \item В чём состоит понятие фрагмента, области и секции параллельной программы?
+    \item Какой минимальный набор директив OpenMP позволяет начать разработку параллельных программ?
+  \end{enumerate}
+\end{frame}
+
+% source-page: 72
+\begin{frame}{Вопросы для обсуждения (ч.\ 2)}
+  \scriptsize
+  \begin{enumerate}\setcounter{enumi}{12}\setlength\itemsep{2.5pt}
+    \item Как определить время выполнения OpenMP-программы?
+    \item Как осуществляется распараллеливание циклов в OpenMP? Какие условия должны выполняться, чтобы циклы могли быть распараллелены?
+    \item Какие возможности имеются в OpenMP для управления распределением итераций циклов между потоками?
+    \item Как определяется порядок выполнения итераций в распараллеливаемых циклах в OpenMP?
+    \item Какие правила синхронизации вычислений в распараллеливаемых циклах в OpenMP?
+    \item Как можно ограничить распараллеливание фрагментов программного кода с невысокой вычислительной сложностью?
+    \item Как определяются общие и локальные переменные потоков?
+    \item Что понимается под операцией редукции?
+    \item Какие способы организации взаимоисключения могут быть использованы в OpenMP?
+    \item Что понимается под атомарной (неделимой) операцией?
+    \item Как определяется критическая секция?
+  \end{enumerate}
+\end{frame}
+
+% source-page: 73
+\begin{frame}{Вопросы для обсуждения (ч.\ 3)}
+  \scriptsize
+  \begin{enumerate}\setcounter{enumi}{23}\setlength\itemsep{2.5pt}
+    \item Какие операции имеются в OpenMP для переменных семафорного типа (замков)?
+    \item Как осуществляется в OpenMP распараллеливание по задачам (директива \texttt{sections})?
+    \item Как определяются однопотоковые участки параллельных фрагментов (директивы \texttt{single} и \texttt{master})?
+    \item Как осуществляется синхронизация состояния памяти (директива \texttt{flush})?
+    \item Как используются постоянные локальные переменные потоков (директивы \texttt{threadprivate} и \texttt{copyin})?
+    \item Какие средства имеются в OpenMP для управления количеством создаваемых потоков?
+    \item Что понимается под динамическим режимом создания потоков?
+    \item Как осуществляется управление вложенностью параллельных фрагментов?
+    \item В чём состоят особенности разработки параллельных программ с использованием OpenMP на алгоритмическом языке Fortran?
+    \item Как обеспечивается единственность программного кода для последовательного и параллельного вариантов программы?
+    \item Какие компиляторы обеспечивают поддержку технологии OpenMP?
+  \end{enumerate}
+\end{frame}
+
+% source-page: 74
+\begin{frame}{Обзор литературы}
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{4pt}
+    \item В наиболее полном виде информация по параллельному программированию для вычислительных систем с общей памятью с использованием OpenMP содержится в:
+      \begin{itemize}\scriptsize
+        \item Chandra, R., Dagum, L., Kohr, D., Maydan, D., McDonald, J., and Menon, R. \textit{Parallel Programming in OpenMP}. --- San-Francisco, CA: Morgan Kaufmann Publishers, 2000.
+      \end{itemize}
+    \item Краткое описание OpenMP приводится в:
+      \begin{itemize}\scriptsize
+        \item Воеводин В.\,В., Воеводин Вл.\,В. \textit{Параллельные вычисления}. --- СПб.: БХВ-Петербург, 2002.
+        \item Немнюгин С., Стесик О. \textit{Параллельное программирование для многопроцессорных вычислительных систем}. --- СПб.: БХВ-Петербург, 2002.
+      \end{itemize}
+    \item Полезная информация представлена также в:
+      \begin{itemize}\scriptsize
+        \item Антонов А.\,С. \textit{Параллельное программирование с использованием технологии OpenMP: Учебное пособие}. --- М.: Изд-во МГУ, 2009.
+        \item Kumar V., Grama A., Gupta A., Karypis G. \textit{Introduction to Parallel Computing}. --- Addison-Wesley, 1994 (2nd ed., 2003).
+        \item Quinn M.\,J. \textit{Parallel Programming in C with MPI and OpenMP}. --- New York, NY: McGraw-Hill, 2004.
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: 75
+\begin{frame}{Темы заданий для самостоятельной работы (ч.\ 1)}
+  \footnotesize
+  \begin{enumerate}\setlength\itemsep{4pt}
+    \item Разработайте программу для нахождения минимального (максимального) значения среди элементов вектора.
+    \item Разработайте программу для вычисления скалярного произведения двух векторов.
+    \item Разработайте программу для задачи вычисления определённого интеграла с использованием метода прямоугольников:
+    \[
+      y = \int_a^b f(x)\,dx \approx h \sum_{i=0}^{N-1} f_i, \quad f_i = f(x_i), \quad x_i = i h, \quad h = (b - a)/N
+    \]
+    {\scriptsize\color{black!65} (Примечание: формула $x_i = i h$ предполагает $a = 0$; для произвольного отрезка $[a,b]$ следует брать $x_i = a + i h$.)}
+    \item Разработайте программу решения задачи поиска максимального значения среди минимальных элементов строк матрицы (такая задача имеет место для решения матричных игр):
+    \[
+      y = \max_{1 \le i \le N}\;\min_{1 \le j \le N} a_{ij}
+    \]
+  \end{enumerate}
+\end{frame}
+
+% source-page: 76
+\begin{frame}{Темы заданий для самостоятельной работы (ч.\ 2)}
+  \footnotesize
+  \begin{enumerate}\setcounter{enumi}{4}\setlength\itemsep{5pt}
+    \item Разработайте программу для задачи~4 при использовании матриц специального типа (ленточных, треугольных и т.\,п.). Определите время выполнения программы и оцените получаемое ускорение. Выполните вычислительные эксперименты при разных правилах распределения итераций между потоками и сравните эффективность параллельных вычислений.
+    \item Реализуйте операцию редукции с использованием разных способов организации взаимоисключения (атомарные операции, критические секции, синхронизацию при помощи замков). Оцените эффективность разных подходов. Сравните полученные результаты с быстродействием операции редукции, выполняемой посредством параметра \texttt{reduction} директивы \texttt{for}.
+    \item Разработайте программу для вычисления скалярного произведения для последовательного набора векторов (исходные данные можно подготовить заранее в отдельном файле). Ввод векторов и вычисление их произведения следует организовать как две раздельные задачи, для распараллеливания которых используйте директиву \texttt{sections}.
+  \end{enumerate}
+\end{frame}
+
+% source-page: 77
+\begin{frame}{Темы заданий для самостоятельной работы (ч.\ 3)}
+  \footnotesize
+  \begin{enumerate}\setcounter{enumi}{7}\setlength\itemsep{5pt}
+    \item Выполните вычислительные эксперименты с ранее разработанными программами при различном количестве потоков (меньше, равно или больше числа имеющихся вычислительных элементов). Определите время выполнения программ и оцените получаемое ускорение.
+    \item Уточните, поддерживает ли используемый Вами компилятор вложенные параллельные фрагменты. При наличии такой поддержки разработайте программы с использованием и без использования вложенного параллелизма. Выполните вычислительные эксперименты и оцените эффективность разных подходов.
+    \item Разработайте программу для задачи~4 с использованием распараллеливания циклов разного уровня вложенности. Выполните вычислительные эксперименты и сравните полученные результаты. Оцените величину накладных расходов на создание и завершение потоков.
+  \end{enumerate}
+\end{frame}
+
+% source-page: 78
+\begin{frame}{Обзор литературы и интернет-ресурсов}
+  \footnotesize
+  \begin{itemize}\setlength\itemsep{5pt}
+    \item Достаточно много информации о технологии OpenMP содержится в сети Интернет:
+      \begin{itemize}\scriptsize
+        \item информационно-аналитический портал \url{http://www.parallel.ru} и официальный ресурс \url{https://www.openmp.org}.
+      \end{itemize}
+    \item Дополнительная информация по разработке многопоточных программ содержится в:
+      \begin{itemize}\scriptsize
+        \item Вильямс А. \textit{Системное программирование в Windows 2000 для профессионалов}. --- СПб.: БХВ-Петербург, 2001 (для ОС Windows).
+        \item Butenhof, D.\,R. \textit{Programming with POSIX Threads}. --- Boston, MA: Addison-Wesley Professional, 1997 (стандарт POSIX Threads; в оригинале опечатка года «1007»).
+      \end{itemize}
+    \item Для рассмотрения общих вопросов параллельного программирования для вычислительных систем с общей памятью может быть рекомендована работа:
+      \begin{itemize}\scriptsize
+        \item Andrews, G.\,R. \textit{Foundations of Multithreaded, Parallel, and Distributed Programming}. --- Reading, MA: Addison-Wesley, 2000 (рус.\ пер.: Эндрюс Г.\,Р. \textit{Основы многопоточного, параллельного и распределённого программирования}. --- М.: ИД «Вильямс», 2003).
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% source-page: none (актуальность данных)
+\begin{frame}{Актуальность данных и современные уточнения (на 2026~г.)}
+  \scriptsize
+  \begin{itemize}\setlength\itemsep{3pt}
+    \item \textbf{Эволюция стандарта (стр.~4):} после версии 3.0 (2008) вышли OpenMP~4.0--4.5 (SIMD, выгрузка на ускорители \texttt{target}, зависимости задач \texttt{depend}), 5.0--5.2 и \textbf{OpenMP~6.0 / 6.1} (OpenMP~6.1 опубликован 12.11.2026; актуальные спецификации: \url{https://www.openmp.org/specifications/}).
+    \item \textbf{Компиляторы и сборка (стр.~9):} вместо версий 2008~г. (GCC~4.4, VS~2005/2008 и т.\,д.) сегодня применяются актуальные \textbf{GNU GCC} (\texttt{-fopenmp}), \textbf{LLVM Clang}, \textbf{Intel oneAPI}, \textbf{NVIDIA HPC SDK} и \textbf{MSVC} (\url{https://www.openmp.org/resources/openmp-compilers-tools/}). На macOS системный \texttt{gcc} часто вызывает Apple Clang без поддержки OpenMP по умолчанию.
+    \item \textbf{Уточнения по API и переменным среды (стр.~45--46, 68--69):} переменная \texttt{OMP\_NESTED} заменена в новых версиях стандарта на \texttt{OMP\_MAX\_ACTIVE\_LEVELS}; для привязки к ядрам используют \texttt{OMP\_PLACES} и \texttt{OMP\_PROC\_BIND}. Директива \texttt{master} обобщена директивой \texttt{masked}. Для замеров времени применяется \texttt{omp\_get\_wtime()}, а для переносимой сборки --- защита \texttt{\#ifdef \_OPENMP}.
+    \item \textbf{Библиография (стр.~74, 78):} приведённые книги и портал \texttt{parallel.ru} представляют исторический срез; базовые руководства курса и маршруты чтения собраны в \texttt{05\_Конспекты/09\_OpenMP\_Текстовое\_пособие.md}.
+  \end{itemize}
+\end{frame}
+
+\end{document}
