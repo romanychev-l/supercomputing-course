@@ -1,0 +1,689 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,decorations.pathreplacing}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\definecolor{spbuGold}{RGB}{180,145,25}
+\definecolor{spbuBlue}{RGB}{165,205,235}
+\definecolor{spbuRed}{RGB}{170,25,55}
+\definecolor{spbuCyan}{RGB}{195,230,235}
+\definecolor{spbuCube}{RGB}{150,200,200}
+
+\tikzset{
+  netnode/.style={
+    circle,
+    draw=black!85,
+    fill=spbuBlue!75,
+    minimum size=0.34cm,
+    inner sep=0pt,
+    line width=0.55pt
+  },
+  meshnode/.style={
+    rectangle,
+    draw=black!85,
+    fill=spbuBlue!45,
+    minimum size=0.55cm,
+    line width=0.8pt
+  },
+  wfnode/.style={
+    rectangle,
+    rounded corners=3pt,
+    draw=black!75,
+    fill=spbuCyan,
+    minimum width=2.4cm,
+    minimum height=0.72cm,
+    align=center,
+    font=\small,
+    line width=0.6pt
+  },
+  thinarrow/.style={
+    ->,
+    >=Latex,
+    line width=0.65pt,
+    draw=black!85
+  }
+}
+
+\title{Введение в суперкомпьютерные вычисления}
+\subtitle{Лекция 3. Топологии сетей, параллелизм и пределы ускорения}
+\author{Автор исходного курса: В.\texorpdfstring{\,}{ }В.\texorpdfstring{\,}{ }Корхов (СПбГУ)\texorpdfstring{\\}{; }Автор переноса: stastashpulatov}
+\date{Источник: \texttt{01\_Лекции\_СПбГУ/hpc-lec04.pdf} (стр.\ 1--19)}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 1
+\begin{frame}{Варианты архитектуры кластерных решений}
+  Архитектура кластерной системы (способ соединения процессоров друг с другом) определяет производительность системы.
+
+  \vspace{0.8em}
+  \begin{itemize}
+    \item толстое дерево;
+    \item соединение в виде плоской решётки;
+    \item гиперкуб;
+    \item кольцо;
+    \item шина.
+  \end{itemize}
+\end{frame}
+
+% source-page: 2
+\begin{frame}{Шина}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[scale=1.05, every node/.style={transform shape}]
+      \draw[line width=1.4pt] (-4.4, 0) -- (4.4, 0);
+      \draw[line width=0.9pt, fill=black!15] (-4.6, -0.14) rectangle (-4.4, 0.14);
+      \draw[line width=0.9pt, fill=black!15] (4.4, -0.14) rectangle (4.6, 0.14);
+
+      \foreach \i in {0,...,5} {
+        \pgfmathsetmacro{\x}{-3.5 + \i*1.4}
+        % Monitor + base
+        \draw[line width=0.75pt, fill=white] (\x-0.36, 0.92) rectangle (\x+0.36, 1.48);
+        \draw[line width=0.6pt] (\x-0.25, 1.02) rectangle (\x+0.25, 1.38);
+        \draw[line width=0.75pt, fill=white] (\x-0.46, 0.72) -- (\x+0.46, 0.72) -- (\x+0.34, 0.92) -- (\x-0.34, 0.92) -- cycle;
+        % Tap to bus
+        \draw[line width=1.0pt] (\x, 0.72) -- (\x, 0.0);
+        % Bidirectional curved flow hints
+        \draw[->, >=Latex, line width=0.45pt, black!75] (\x-0.12, 0.55) to[out=-90,in=0] (\x-0.55, 0.12);
+        \draw[->, >=Latex, line width=0.45pt, black!75] (\x+0.12, 0.55) to[out=-90,in=180] (\x+0.55, 0.12);
+      }
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \centering\small Общий разделяемый канал: простая и дешёвая топология, но пропускная способность шины ограничивает масштабируемость при росте числа узлов.
+  \vfill
+\end{frame}
+
+% source-page: 3
+\begin{frame}{Толстое дерево --- «Fat tree»}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.62, every node/.style={transform shape}]
+          % Leaves: 16 nodes
+          \foreach \i in {0,...,15} {
+            \node[netnode, fill=black!15] (L\i) at (\i*0.72, 0) {};
+          }
+          % Mid switches: 8 nodes
+          \foreach \g in {0,...,3} {
+            \pgfmathsetmacro{\base}{\g*4}
+            \pgfmathtruncatemacro{\mA}{\g*2}
+            \pgfmathtruncatemacro{\mB}{\g*2+1}
+            \node[netnode, fill=black!22] (M\mA) at (\base*0.72 + 0.65, 1.4) {};
+            \node[netnode, fill=black!22] (M\mB) at (\base*0.72 + 1.50, 1.4) {};
+            \foreach \k in {0,...,3} {
+              \pgfmathtruncatemacro{\leaf}{\base+\k}
+              \draw[line width=0.65pt] (L\leaf) -- (M\mA);
+              \draw[line width=0.65pt] (L\leaf) -- (M\mB);
+            }
+          }
+          % Root switches: 4 nodes
+          \foreach \r in {0,...,3} {
+            \node[netnode, fill=black!22] (R\r) at (2.1 + \r*2.2, 3.1) {};
+          }
+          \foreach \m in {0,2,4,6} {
+            \draw[line width=0.65pt] (M\m) -- (R0);
+            \draw[line width=0.65pt] (M\m) -- (R1);
+          }
+          \foreach \m in {1,3,5,7} {
+            \draw[line width=0.65pt] (M\m) -- (R2);
+            \draw[line width=0.65pt] (M\m) -- (R3);
+          }
+        \end{tikzpicture}
+      \end{center}
+      \centering\footnotesize (а) фронтальный разрез
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.62, every node/.style={transform shape}]
+          % 4 quadrants of 4-node groups
+          \foreach \qx/\qy in {-1.8/1.8, 1.8/1.8, -1.8/-1.8, 1.8/-1.8} {
+            \foreach \sx/\sy in {-0.75/0.75, 0.75/0.75, -0.75/-0.75, 0.75/-0.75} {
+              \node[rectangle, draw=black!80, fill=spbuRed, minimum size=0.16cm, inner sep=0pt] (c) at (\qx+\sx, \qy+\sy) {};
+              \foreach \lx/\ly in {-0.30/0.25, 0.30/0.25, -0.30/-0.25, 0.30/-0.25} {
+                \node[netnode, minimum size=0.16cm] (n) at (\qx+\sx+\lx, \qy+\sy+\ly) {};
+                \draw[line width=0.4pt] (c) -- (n);
+              }
+            }
+            % Quadrant level-1 switch
+            \node[rectangle, draw=black!80, fill=spbuRed, minimum size=0.18cm, inner sep=0pt] (qsw) at (\qx, \qy) {};
+            \draw[line width=0.55pt] (\qx-0.75, \qy+0.75) -- (qsw);
+            \draw[line width=0.55pt] (\qx+0.75, \qy+0.75) -- (qsw);
+            \draw[line width=0.55pt] (\qx-0.75, \qy-0.75) -- (qsw);
+            \draw[line width=0.55pt] (\qx+0.75, \qy-0.75) -- (qsw);
+          }
+          % Central fat spine
+          \foreach \k/\cx/\cy in {0/-0.45/0.45, 1/-0.15/0.15, 2/0.15/-0.15, 3/0.45/-0.45} {
+            \node[rectangle, draw=black!80, fill=spbuRed, minimum size=0.20cm, inner sep=0pt] (sp\k) at (\cx, \cy) {};
+          }
+          \draw[line width=0.65pt] (-1.8, 1.8) -| (-0.45, 0.45);
+          \draw[line width=0.65pt] (1.8, 1.8) -| (0.45, -0.45);
+          \draw[line width=0.65pt] (-1.8, -1.8) -| (-0.15, 0.15);
+          \draw[line width=0.65pt] (1.8, -1.8) -| (0.15, -0.15);
+          \draw[line width=0.65pt] (-0.45, 0.45) -- (0.45, 0.45) -- (0.45, -0.45) -- (-0.45, -0.45) -- cycle;
+        \end{tikzpicture}
+      \end{center}
+      \centering\footnotesize (б) горизонтальный разрез
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \centering\small Кластерная архитектура «Fat tree».\footnote{В подписи оригинала слайда опечатка: \textit{«Fat free»} вместо \textit{«Fat tree»}.}
+\end{frame}
+
+% source-page: 4
+\begin{frame}{Плоская решётка}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.88, every node/.style={transform shape}]
+      \foreach \r in {0,...,3} {
+        \foreach \c in {0,...,3} {
+          \node[meshnode] (n\r\c) at (\c*1.35, -\r*1.05) {};
+        }
+      }
+      % Horizontal + stubs
+      \foreach \r in {0,...,3} {
+        \draw[line width=1.1pt] (-0.65, -\r*1.05) -- (4.70, -\r*1.05);
+      }
+      % Vertical + stubs
+      \foreach \c in {0,...,3} {
+        \draw[line width=1.1pt] (\c*1.35, 0.55) -- (\c*1.35, -3.70);
+      }
+      % Re-draw nodes above grid lines
+      \foreach \r in {0,...,3} {
+        \foreach \c in {0,...,3} {
+          \node[meshnode] at (\c*1.35, -\r*1.05) {};
+        }
+      }
+      \node[font=\footnotesize\bfseries] at (0.68, 0.72) {связи};
+      \draw[line width=0.6pt] (4.33, 0) -- (5.05, 0) -- (5.05, 0.72);
+      \node[font=\footnotesize\bfseries] at (4.55, 0.95) {компьютер/процессор};
+      \node[font=\footnotesize\bfseries] at (2.025, -4.05) {Топология связи, сетка $4\times 4$};
+    \end{tikzpicture}
+  \end{center}
+  \centering\small Схема соединения процессоров в виде плоской решётки.
+\end{frame}
+
+% source-page: 5
+\begin{frame}{Тор}
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.72, every node/.style={transform shape}]
+          % Wireframe torus: R=1.65, r=0.72
+          \foreach \u in {0,15,...,345} {
+            \draw[line width=0.35pt, black!75]
+              plot[domain=0:360, samples=32]
+              ({(1.65+0.72*cos(\x))*cos(\u)}, {(1.65+0.72*cos(\x))*sin(\u)*0.48 + 0.72*sin(\x)*0.88});
+          }
+          \foreach \v in {0,30,...,330} {
+            \draw[line width=0.35pt, black!75]
+              plot[domain=0:360, samples=48]
+              ({(1.65+0.72*cos(\v))*cos(\x)}, {(1.65+0.72*cos(\v))*sin(\x)*0.48 + 0.72*sin(\v)*0.88});
+          }
+        \end{tikzpicture}
+      \end{center}
+      \vspace{0.3em}
+      \footnotesize Противоположные края решётки соединены циклическими связями: все узлы равноправны и диаметр сети снижен.
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.64, every node/.style={transform shape}]
+          % 1D Torus
+          \draw[rounded corners=6pt, draw=black!50, line width=0.65pt] (-0.45, 1.35) rectangle (2.65, 1.85);
+          \foreach \c in {0,...,3} {
+            \node[netnode] at (\c*0.73, 1.60) {};
+          }
+          \node[font=\scriptsize] at (1.10, 0.85) {1-D Torus (4-ary 1-cube)};
+
+          % 2D Torus
+          \begin{scope}[shift={(3.9, 0.65)}]
+            \foreach \k in {0,...,3} {
+              \draw[rounded corners=5pt, draw=black!45, line width=0.55pt] (-0.35, \k*0.65-0.18) rectangle (2.30, \k*0.65+0.18);
+              \draw[rounded corners=5pt, draw=black!45, line width=0.55pt] (\k*0.65-0.18, -0.35) rectangle (\k*0.65+0.18, 2.30);
+            }
+            \foreach \r in {0,...,3} {
+              \foreach \c in {0,...,3} {
+                \node[netnode] at (\c*0.65, \r*0.65) {};
+              }
+            }
+            \node[font=\scriptsize] at (0.98, -0.75) {2D Torus (4-ary 2-cube)};
+          \end{scope}
+
+          % 3D Torus
+          \begin{scope}[shift={(7.5, 0.65)}]
+            \foreach \z in {0, 0.45, 0.90} {
+              \foreach \r in {0, 0.72, 1.44} {
+                \draw[line width=0.5pt, black!55] (\z, \r+\z*0.45) -- (\z+1.44, \r+\z*0.45);
+              }
+              \foreach \c in {0, 0.72, 1.44} {
+                \draw[line width=0.5pt, black!55] (\c+\z, \z*0.45) -- (\c+\z, 1.44+\z*0.45);
+              }
+            }
+            \foreach \r in {0, 0.72, 1.44} {
+              \foreach \c in {0, 0.72, 1.44} {
+                \draw[line width=0.5pt, black!55] (\c, \r) -- (\c+0.90, \r+0.405);
+                \foreach \z in {0, 0.45, 0.90} {
+                  \node[netnode, minimum size=0.20cm] at (\c+\z, \r+\z*0.45) {};
+                }
+              }
+            }
+            \node[font=\scriptsize] at (1.15, -0.75) {3D Torus (3-ary 3-cube)};
+          \end{scope}
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 6
+\begin{frame}{Гиперкуб}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+          \coordinate (c000) at (0, 0);
+          \coordinate (c001) at (1.9, 0);
+          \coordinate (c010) at (1.1, 0.85);
+          \coordinate (c011) at (3.0, 0.85);
+          \coordinate (c100) at (0, 1.9);
+          \coordinate (c101) at (1.9, 1.9);
+          \coordinate (c110) at (1.1, 2.75);
+          \coordinate (c111) at (3.0, 2.75);
+
+          \draw[line width=0.9pt] (c000)--(c001)--(c011)--(c010)--cycle;
+          \draw[line width=0.9pt] (c100)--(c101)--(c111)--(c110)--cycle;
+          \foreach \a/\b in {000/100, 001/101, 010/110, 011/111} {
+            \draw[line width=0.9pt] (c\a)--(c\b);
+          }
+          \foreach \p/\pos/\lbl in {
+            000/left/000, 001/right/001, 010/above left/010, 011/right/011,
+            100/left/100, 101/below right/101, 110/left/110, 111/right/111
+          } {
+            \node[rectangle, draw=black!80, fill=spbuCube, minimum size=0.34cm, inner sep=0pt] at (c\p) {};
+            \node[\pos=4pt, font=\scriptsize\bfseries] at (c\p) {\lbl};
+          }
+        \end{tikzpicture}
+      \end{center}
+      \centering\footnotesize 3-мерный гиперкуб ($2^3 = 8$ узлов)
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.68, every node/.style={transform shape}]
+          % Left subcube (0xxx)
+          \foreach \s/\dx/\lbl in {L/0/0, R/4.4/1} {
+            \coordinate (\s000) at (\dx+0, 0);
+            \coordinate (\s001) at (\dx+1.8, 0);
+            \coordinate (\s010) at (\dx+1.0, 0.8);
+            \coordinate (\s011) at (\dx+2.8, 0.8);
+            \coordinate (\s100) at (\dx+0, 1.9);
+            \coordinate (\s101) at (\dx+1.8, 1.9);
+            \coordinate (\s110) at (\dx+1.0, 2.7);
+            \coordinate (\s111) at (\dx+2.8, 2.7);
+            \draw[line width=0.8pt] (\s000)--(\s001)--(\s011)--(\s010)--cycle;
+            \draw[line width=0.8pt] (\s100)--(\s101)--(\s111)--(\s110)--cycle;
+            \foreach \a/\b in {000/100, 001/101, 010/110, 011/111} {
+              \draw[line width=0.8pt] (\s\a)--(\s\b);
+            }
+          }
+          % Cross-edges 0xxx <-> 1xxx
+          \foreach \a/\bend in {000/-22, 001/-16, 010/12, 011/16, 100/12, 101/18, 110/22, 111/20} {
+            \draw[line width=0.75pt] (L\a) to[bend left=\bend] (R\a);
+          }
+          % Nodes + 4-bit labels
+          \foreach \s/\pre in {L/0, R/1} {
+            \foreach \p/\pos in {000/left,001/below,010/above left,011/above right,100/left,101/below right,110/left,111/right} {
+              \node[rectangle, draw=black!80, fill=spbuCube, minimum size=0.30cm, inner sep=0pt] at (\s\p) {};
+              \node[\pos=2.5pt, font=\tiny\bfseries] at (\s\p) {\pre\p};
+            }
+          }
+        \end{tikzpicture}
+      \end{center}
+      \centering\footnotesize 4-мерный гиперкуб ($2^4 = 16$ узлов)
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 7
+\begin{frame}{Кольцо}
+  \vfill
+  \begin{center}
+    \begin{tikzpicture}[scale=0.92, every node/.style={transform shape}]
+      \def\R{2.1}
+      \draw[line width=1.1pt] (0, 0) circle (\R);
+      \foreach \i in {0,...,7} {
+        \pgfmathsetmacro{\ang}{90 - \i*45}
+        \coordinate (N\i) at (\ang:\R);
+      }
+      % Chords (3-step and 4-step chords matching Chordal Ring on slide)
+      \foreach \i in {0,...,7} {
+        \pgfmathtruncatemacro{\j}{mod(\i+2,8)}
+        \pgfmathtruncatemacro{\k}{mod(\i+3,8)}
+        \pgfmathtruncatemacro{\m}{mod(\i+4,8)}
+        \draw[line width=0.7pt] (N\i) -- (N\j);
+        \draw[line width=0.7pt] (N\i) -- (N\k);
+        \draw[line width=0.7pt] (N\i) -- (N\m);
+      }
+      \foreach \i in {0,...,7} {
+        \node[circle, draw=black!85, fill=black!18, minimum size=0.72cm, line width=0.9pt] at (N\i) {};
+      }
+    \end{tikzpicture}
+  \end{center}
+  \centering\small Архитектура кольца с полной связью по хордам (\textit{Chordal Ring}).
+  \vfill
+\end{frame}
+
+% source-page: 8
+\begin{frame}{Основные понятия параллелизма}
+  \textbf{Опр.~1.} \underline{Степенью параллелизма} численного алгоритма называется число его операций, которые можно выполнять одновременно.
+
+  \vspace{0.9em}
+  Пример:
+  \[
+    \vec{a} + \vec{b} : \quad \underbrace{a_i + b_i}_{\substack{\text{независимо}\\\text{и параллельно}}},\quad i = 1, \dots, n
+  \]
+  \begin{center}
+    \begin{tikzpicture}
+      \draw[line width=0.8pt, fill=spbuGold!85] (-0.32, 0.85) -- (0, 0.58) -- (0.32, 0.85) -- (0.32, 0.05) -- (0.65, 0.05) -- (0, -0.55) -- (-0.65, 0.05) -- (-0.32, 0.05) -- cycle;
+    \end{tikzpicture}
+    \\[0.4em]
+    {\large степень параллелизма $n$}
+  \end{center}
+\end{frame}
+
+% source-page: 9
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \vfill
+  \[
+    a_1 + a_2 + \dots + a_n = \sum_{i=1}^{n} a_i
+  \]
+  \vspace{1.0em}
+  \begin{block}{Постановка задачи}
+    \small
+    Вычисление суммы $n$ элементов массива: в последовательной записи сумматор зависит от предыдущей итерации; на следующем слайде та же сумма организуется параллельным деревом редукции.
+  \end{block}
+  \vfill
+\end{frame}
+
+% source-page: 10
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \centering
+  $a_1 + a_2 + \dots + a_n = \sum a_i$
+
+  \vspace{0.4em}
+  $s = a_1,\quad s \leftarrow s + a_i,\quad i = 2, \dots, n$ \qquad {\small (непригоден для параллельного исполнения)}
+
+  \vspace{0.5em}
+  \begin{tikzpicture}[scale=0.90, every node/.style={transform shape}]
+    \foreach \i/\x in {1/0, 2/1.1, 3/2.2, 4/3.3, 5/4.4, 6/5.5, 7/6.6, 8/7.7} {
+      \node[font=\large] (a\i) at (\x, 2.35) {$a_{\i}$};
+    }
+    \foreach \l/\r/\mx in {1/2/0.55, 3/4/2.75, 5/6/4.95, 7/8/7.15} {
+      \draw[thinarrow] (a\l.south) -- (\mx-0.08, 1.45);
+      \draw[thinarrow] (a\r.south) -- (\mx+0.08, 1.45);
+    }
+    \draw[thinarrow] (0.55, 1.25) -- (1.58, 0.58);
+    \draw[thinarrow] (2.75, 1.25) -- (1.72, 0.58);
+    \draw[thinarrow] (4.95, 1.25) -- (5.98, 0.58);
+    \draw[thinarrow] (7.15, 1.25) -- (6.12, 0.58);
+
+    \draw[thinarrow] (1.65, 0.42) -- (3.75, -0.25);
+    \draw[thinarrow] (6.05, 0.42) -- (3.95, -0.25);
+  \end{tikzpicture}
+
+  \vspace{0.3em}
+  \small Степень параллелизма изменяется от этапа к этапу: \textbf{$n/2,\; n/4,\; \dots,\; 1$}.
+\end{frame}
+
+% source-page: 11
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \small
+  \textbf{Опр.~2.} \underline{Средней степенью параллелизма} численного алгоритма называется отношение общего числа операций алгоритма к числу его этапов ($n = 2^q$):
+  \[
+    \frac{1}{q}\left(\frac{n}{2} + \frac{n}{4} + \dots + 1\right) = \frac{2^q - 1}{q} = \frac{n - 1}{\log_2 n} = O\!\left(\frac{n}{\log_2 n}\right).
+  \]
+
+  \vspace{0.3em}
+  \textbf{Опр.~3.} \underline{Ускорением} параллельного алгоритма называется отношение
+  \[
+    S_p = \frac{T_{\text{выполнения алгоритма на одном процессоре}}}{T_{\text{выполнения алгоритма на системе } p \text{ процессоров}}}.
+  \]
+\end{frame}
+
+% source-page: 12
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \small
+  \textbf{Опр.~4.} \underline{Ускорением} параллельного алгоритма по сравнению с наилучшим последовательным алгоритмом называется отношение
+  \[
+    S_p' = \frac{T_{\text{выполнения наилучшего последовательного алгоритма на одном процессоре}}}{T_{\text{выполнения параллельного алгоритма на системе } p \text{ процессоров}}}.
+  \]
+
+  \vspace{0.25em}
+  \textbf{Опр.~5.} \underline{Эффективностью} параллельного алгоритма называется
+  \[
+    E_p = \frac{S_p}{p}; \qquad E_p' = \frac{S_p'}{p}.
+  \]
+  \[
+    S_p \le p,\quad S_p' \le S_p \;\Rightarrow\; E_p' \le E_p \le 1; \qquad \max:\; S_p = p,\; E_p = 1.
+  \]
+\end{frame}
+
+% source-page: 13
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  Отсутствие максимального ускорения обусловлено различными факторами:
+  \vspace{0.4em}
+  \begin{itemize}
+    \item отсутствие максимального параллелизма в алгоритме и/или несбалансированность нагрузки процессоров;
+    \item обмены, конфликты памяти и затраты времени на синхронизацию.
+  \end{itemize}
+  \vspace{0.4em}
+  Природа различная --- результат один: \textbf{задержки}.
+
+  \vspace{0.8em}
+  \textbf{Опр.~6.} \underline{Временем подготовки данных} ($t_d$) называются задержки, вызванные обменами, конфликтами памяти или синхронизации и необходимые для того, чтобы разместить данные, требующиеся для продолжения вычислений, в соответствующие ячейки памяти.
+\end{frame}
+
+% source-page: 14
+\begin{frame}{Формальная модель ускорения}
+  \[
+    S_p = \frac{T_1}{\left(\alpha_1 + \alpha_2/k + \alpha_3/p\right)T_1 + t_d}
+  \]
+  \vspace{0.4em}
+  \small
+  \begin{itemize}
+    \item $T_1$ --- время выполнения алгоритма на одном процессоре;
+    \item $\alpha_1$ --- доля последовательных вычислений;
+    \item $\alpha_2$ --- доля вычислений со средней степенью параллелизма $k < p$;
+    \item $\alpha_3$ --- доля вычислений с максимальной степенью параллелизма $p$;
+    \item $t_d$ --- общее время на подготовку данных.
+  \end{itemize}
+  \[
+    \alpha_1 + \alpha_2 + \alpha_3 = 1
+  \]
+\end{frame}
+
+% source-page: 15
+\begin{frame}{Формальная модель ускорения (продолжение)}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \textbf{Следствие 1.} $\alpha_1 = \alpha_2 = 0,\; \alpha_3 = 1,\; t_d = 0 \;\Rightarrow\; \mathbf{S_p = p}$\\[0.25em]
+      \textbf{Следствие 2.} $\alpha_1 = \alpha_3 = 0,\; \alpha_2 = 1,\; t_d = 0 \;\Rightarrow\; \mathbf{S_p = k}$\\[0.25em]
+      \textbf{Следствие 3.} $\alpha_2 = 0,\; \alpha_1 = \alpha,\; \alpha_3 = 1 - \alpha,\; t_d = 0$
+
+      \vspace{0.35em}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.84, every node/.style={transform shape}]
+          % Axes: x in [0, 5.4] -> p in [0, 1000]; y in [0, 4.0] -> S in [0, 100]
+          \draw[line width=0.7pt] (0, 0) rectangle (5.4, 4.0);
+          \foreach \p/\xlbl in {0/0, 200/200, 400/400, 600/600, 800/800, 1000/1000} {
+            \pgfmathsetmacro{\xx}{\p*0.0054}
+            \draw[line width=0.55pt] (\xx, 0) -- (\xx, 0.10);
+            \draw[line width=0.55pt] (\xx, 4.0) -- (\xx, 3.90);
+            \node[below=2pt, font=\tiny] at (\xx, 0) {\xlbl};
+          }
+          \foreach \s in {0, 20, 40, 60, 80, 100} {
+            \pgfmathsetmacro{\yy}{\s*0.04}
+            \draw[line width=0.55pt] (0, \yy) -- (0.10, \yy);
+            \draw[line width=0.55pt] (5.4, \yy) -- (5.30, \yy);
+            \node[left=2pt, font=\tiny] at (0, \yy) {\s};
+          }
+          % alpha = 0.01 (red), 0.02 (blue), 0.04 (green)
+          \draw[line width=1.1pt, red!85!black] (0, 0) --
+            plot[domain=2:1000, samples=70] ({\x*0.0054}, {1/(0.01 + 0.99/\x)*0.04});
+          \draw[line width=1.1pt, blue!85!black] (0, 0) --
+            plot[domain=2:1000, samples=70] ({\x*0.0054}, {1/(0.02 + 0.98/\x)*0.04});
+          \draw[line width=1.1pt, green!70!black] (0, 0) --
+            plot[domain=2:1000, samples=70] ({\x*0.0054}, {1/(0.04 + 0.96/\x)*0.04});
+          \node[font=\tiny, red!85!black] at (4.45, 3.28) {$\alpha=0{,}01$};
+          \node[font=\tiny, blue!85!black] at (4.45, 2.15) {$\alpha=0{,}02$};
+          \node[font=\tiny, green!60!black] at (4.45, 1.20) {$\alpha=0{,}04$};
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \[
+        S_p = \frac{1}{\alpha + (1-\alpha)/p}
+      \]
+      \textbf{\small Закон Амдаля--Уэра}
+      \vspace{0.5em}
+
+      \begin{tabular}{@{}rrrr@{}}
+        \toprule
+        $\alpha \setminus p$ & 10 & 100 & 1000 \\
+        \midrule
+        0 & 10 & 100 & 1000 \\
+        0{,}01 & 9{,}17 & 50{,}25 & 90{,}99 \\
+        0{,}02 & 8{,}47 & 33{,}56 & 47{,}66 \\
+        0{,}04 & 7{,}35 & 20{,}16 & 24{,}41 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.5em}
+
+      \footnotesize Предел при $p \to \infty$: $\lim_{p\to\infty} S_p = \dfrac{1}{\alpha}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 16
+\begin{frame}{Формальная модель ускорения кластера}
+  \small
+  Без учёта обменов (закон Амдаля, $S_N = T_0 / T_N$):
+  \[
+    T_N = \alpha T_0 + \frac{1-\alpha}{N}T_0
+    \quad\Longrightarrow\quad
+    S_N = \frac{T_0}{T_N} = \frac{N}{\alpha N + 1 - \alpha} = \frac{N}{1 + \alpha(N - 1)}.
+  \]
+  С учётом времени коммуникаций:
+  \begin{align*}
+    T_N &= \alpha T_0 + \frac{1-\alpha}{N}T_0 + \sum_{i,j}\tau_{ij}, \\
+    S_N &= \frac{T_0}{T_N} = \frac{N}{1 - \alpha + \alpha N + \beta\gamma N^3}
+        = \frac{1}{\alpha + (1-\alpha)/N + \beta\gamma N^2}.
+  \end{align*}
+  \footnotesize
+  \begin{itemize}
+    \item $\beta$ --- коэффициент архитектуры системы;
+    \item $\gamma$ --- коэффициент относительной скорости процессоров к скорости коммуникаций.
+  \end{itemize}
+\end{frame}
+
+% source-page: 17
+\begin{frame}{Типичная форма ускорения кластера}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{center}
+        \begin{tikzpicture}[scale=0.92, every node/.style={transform shape}]
+          % Axes: n in [0, 20] -> x in [0, 5.4]; S_n in [0, 2.5] -> y in [0, 4.0]
+          \node[above=2pt, font=\small\bfseries] at (0, 4.0) {$S_n$};
+          \draw[line width=0.7pt] (0, 0) rectangle (5.4, 4.0);
+          \foreach \n in {0, 5, 10, 15, 20} {
+            \pgfmathsetmacro{\xx}{\n*0.27}
+            \draw[line width=0.55pt] (\xx, 0) -- (\xx, 0.10);
+            \draw[line width=0.55pt] (\xx, 4.0) -- (\xx, 3.90);
+            \node[below=2pt, font=\tiny] at (\xx, 0) {\n};
+          }
+          \foreach \s in {0, 0.5, 1, 1.5, 2, 2.5} {
+            \pgfmathsetmacro{\yy}{\s*1.6}
+            \draw[line width=0.55pt] (0, \yy) -- (0.10, \yy);
+            \draw[line width=0.55pt] (5.4, \yy) -- (5.30, \yy);
+            \node[left=2pt, font=\tiny] at (0, \yy) {\s};
+          }
+          \node[anchor=west, font=\small\bfseries] at (5.58, 0) {$n$};
+          % Curve: alpha = 0.09, beta*gamma = 0.009 -> n_opt = 3.697, S_max = 2.178
+          \draw[line width=1.1pt, red!85!black] (0, 0) --
+            plot[domain=0.15:20, samples=80] ({\x*0.27}, {1/(0.09 + 0.91/\x + 0.009*\x*\x)*1.6});
+          \draw[line width=2.0pt, yellow!90!orange] (0.998, 0) -- (0.998, 3.485);
+          \coordinate (peak) at (0.998, 3.485);
+          \coordinate (optx) at (0.998, 0.06);
+        \end{tikzpicture}
+      \end{center}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \vspace{0.4em}
+      \[
+        S_n(n_{\mathrm{opt}}) = \frac{1}{\alpha + \dfrac{3(1-\alpha)}{2\,n_{\mathrm{opt}}}}
+      \]
+      \vspace{0.9em}
+      \[
+        n_{\mathrm{opt}} = \sqrt[3]{\frac{1-\alpha}{2\beta\gamma}}
+      \]
+      \vspace{0.7em}
+      \footnotesize Минимум знаменателя $\alpha + (1-\alpha)/n + \beta\gamma n^2$ достигается при равенстве времени обменов половине времени параллельной части: $\beta\gamma n_{\mathrm{opt}}^2 = \dfrac{1-\alpha}{2\,n_{\mathrm{opt}}}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-page: 18
+\begin{frame}{Решение задачи на компьютере}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.95, every node/.style={transform shape}]
+      \draw[line width=0.5pt, black!45] (0, -2.55) -- (0, 2.55);
+      \node[font=\small\bfseries, text=spbuGold!85!black] at (-3.1, 2.35) {Предметная сторона};
+      \node[font=\small\bfseries, text=spbuGold!85!black] at (3.1, 2.35) {Компьютерная сторона};
+
+      \node[circle, draw=black!75, fill=spbuCyan, minimum size=3.35cm, align=center, font=\small, line width=0.65pt] (tp) at (0, -0.25) {Технологии\\программирования};
+
+      \node[wfnode] (task) at (-2.75, 1.45) {Задача};
+      \node[wfnode] (meth) at (-3.85, 0.15) {Метод};
+      \node[wfnode] (algo) at (-3.10, -1.65) {Алгоритм};
+
+      \node[wfnode] (prog) at (3.10, -1.65) {Программа};
+      \node[wfnode] (comp) at (3.85, 0.15) {Компилятор};
+      \node[wfnode] (mach) at (2.75, 1.45) {Компьютер};
+
+      \draw[->, >=Latex, line width=1.1pt] (task) -- (meth);
+      \draw[->, >=Latex, line width=1.1pt] (meth) -- (algo);
+      \draw[->, >=Latex, line width=1.1pt] (algo) -- (tp);
+      \draw[->, >=Latex, line width=1.1pt] (tp) -- (prog);
+      \draw[->, >=Latex, line width=1.1pt] (prog) -- (comp);
+      \draw[->, >=Latex, line width=1.1pt] (comp) -- (mach);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% source-page: 19
+\begin{frame}{Итоги}
+  \begin{itemize}
+    \item \textit{Решение задачи на параллельной вычислительной системе будет эффективным только в том случае, если на всём пути от Задачи до Компьютера не возникнет ни одного «узкого места»!}
+    \vspace{1.2em}
+    \item \textit{Центральная проблема: \textbf{отображение} программ и алгоритмов на архитектуру параллельных вычислительных систем.}
+  \end{itemize}
+\end{frame}
+
+% source-page: none (актуальность данных)
+\begin{frame}{Актуальность данных и границы моделей (2026~г.)}
+  \footnotesize
+  \begin{itemize}
+    \setlength{\itemsep}{2.5pt}
+    \item \textbf{Кластерные интерконнекты (стр.\ 1--7):} вместо общей шины современные суперкомпьютеры применяют коммутируемые сети (InfiniBand, HPE Slingshot, RoCE) на базе \textit{fat tree} (часто с переподпиской, напр.\ 2:1) или \textit{Dragonfly}; многомерные торы использовались в IBM Blue Gene (3D/5D) и Tofu (6D). Логическая топология алгоритма (гиперкуб, \textit{ring allreduce}) может не совпадать с физической сетью.
+    \item \textbf{Область применимости моделей (стр.\ 14--17):} закон Амдаля описывает \textit{сильное} масштабирование (фиксированный размер задачи); при пропорциональном росте задачи с $p$ действует закон Густафсона. В модели кластера запись $T_{\mathrm{comm}}/T_0 = \beta\gamma N^2$ --- частная аппроксимация; случай $N=1$ ($S_1=1$) требует отдельного рассмотрения.
+    \item \textbf{Актуальные стандарты и практика:} действуют спецификации \textbf{OpenMP 6.0} (6.1 в статусе проекта) и \textbf{MPI 5.0} (утверждён 05.06.2025). Источник потерь устанавливается профилированием (ожидание в \texttt{MPI\_Wait}, дисбаланс, промахи кэша). См.\ \texttt{06\_Практикум/Задания/02\_Измерения\_и\_архитектура.md}.
+  \end{itemize}
+\end{frame}
+
+\end{document}
