@@ -1,0 +1,417 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\title{Введение в суперкомпьютерные вычисления}
+\subtitle{Сети и ускорение}
+\author{Исходный курс: Владимир Корхов (СПбГУ) \\ Перенос в LaTeX: Саша Р}
+\date{}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: none (титульный слайд добавлен при переносе в Beamer; в оригинале отсутствует)
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 1
+\begin{frame}{Варианты архитектуры кластерных решений}
+  Архитектура кластерной системы (способ соединения процессоров друг с другом)
+  определяет производительность системы.
+
+  \bigskip
+  \begin{itemize}
+    \item толстое дерево;
+    \item соединение в виде плоской решётки;
+    \item гиперкуб;
+    \item кольцо;
+    \item шина.
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 2
+\begin{frame}{Шина}
+  \begin{center}
+    \includegraphics[width=0.92\textwidth,height=0.58\textheight,keepaspectratio]{assets/page02-bus.png}
+
+    \medskip
+    {\small Схема соединения процессоров с общим каналом (шиной).}
+
+    \smallskip
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~2}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 3
+\begin{frame}{Толстое дерево --- «Fat tree»}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.48\textheight,keepaspectratio]{assets/page03-fat-tree-front.png}
+
+        \medskip
+        {\small (а) фронтальный разрез}
+      \end{center}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{assets/page03-fat-tree-horiz.png}
+
+        \smallskip
+        {\small (б) горизонтальный разрез}
+      \end{center}
+    \end{column}
+  \end{columns}
+
+  \vfill
+  \begin{center}
+    {\small Кластерная архитектура «Fat tree»}
+
+    \smallskip
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~3}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 4
+\begin{frame}{Плоская решётка}
+  \begin{center}
+    \includegraphics[width=0.72\textwidth,height=0.54\textheight,keepaspectratio]{assets/page04-mesh-4x4.png}
+
+    \smallskip
+    {\small\bfseries Топология связи, сетка $4\times 4$}
+
+    \smallskip
+    {\small Схема соединения процессоров в виде плоской решётки}
+
+    \smallskip
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~4}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 5
+\begin{frame}{Тор}
+  \begin{center}
+    \includegraphics[width=0.45\textwidth,height=0.31\textheight,keepaspectratio]{assets/page05-torus-surface.png}
+
+    \smallskip
+    \includegraphics[width=0.94\textwidth,height=0.38\textheight,keepaspectratio]{assets/page05-torus-topologies.png}
+
+    \smallskip
+    {\scriptsize Поверхность тора и топологии $1\text{D}$-, $2\text{D}$- и $3\text{D}$-тора. Источник: \texttt{hpc-lec04.pdf}, стр.~5}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 6
+\begin{frame}{Гиперкуб}
+  \begin{center}
+    \includegraphics[width=0.78\textwidth,height=0.25\textheight,keepaspectratio]{assets/page06-hypercube-3d.png}
+
+    \smallskip
+    {\small\bfseries Топология связи, 3-мерный гиперкуб}
+
+    \smallskip
+    \includegraphics[width=0.90\textwidth,height=0.33\textheight,keepaspectratio]{assets/page06-hypercube-4d.png}
+
+    \smallskip
+    {\small\bfseries Топология связи, 4-мерный гиперкуб}
+
+    \smallskip
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~6 (на схеме 4-мерного гиперкуба подпись \texttt{0111} усечена до \texttt{011})}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 7
+\begin{frame}{Кольцо}
+  \begin{center}
+    \includegraphics[width=0.65\textwidth,height=0.62\textheight,keepaspectratio]{assets/page07-chordal-ring.png}
+
+    \medskip
+    Архитектура кольца с полной связью по хордам (Chordal Ring).
+
+    \smallskip
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~7}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 8
+\begin{frame}{Основные понятия параллелизма}
+  \textbf{Опр.~1.} \underline{Степенью параллелизма} численного алгоритма
+  называется число его операций, которые можно выполнять одновременно.
+
+  \bigskip
+  \textbf{Пример.}
+  \[
+    \vec{a} + \vec{b} :
+    \underbrace{a_i + b_i}_{\substack{\text{независимо}\\\text{и параллельно}}},
+    \quad i = 1, \dots, n
+  \]
+
+  \begin{center}
+    {\Huge $\Downarrow$}
+
+    \medskip
+    степень параллелизма $n$
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 9
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \vfill
+  \[
+    a_1 + a_2 + \dots + a_n = \sum a_i
+  \]
+  \vfill
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 10
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \vspace{-0.4em}
+  \[
+    a_1 + a_2 + \dots + a_n = \sum a_i
+  \]
+
+  \smallskip
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.54\textwidth}
+      \centering
+      $s = a_1,\quad s \leftarrow s + a_i,\quad i = 2, \dots, n$
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      непригоден для параллельного исполнения
+    \end{column}
+  \end{columns}
+
+  \medskip
+  \begin{center}
+    \includegraphics[width=0.76\textwidth,height=0.31\textheight,keepaspectratio]{assets/page10-reduction-tree.png}
+
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~10}
+  \end{center}
+
+  \smallskip
+  \begin{center}
+    Степень параллелизма изменяется от этапа к этапу: $n/2,\, n/4,\, \dots,\, 1$
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 11
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \textbf{Опр.~2.} \underline{Средней степенью параллелизма} численного алгоритма
+  называется отношение общего числа операций алгоритма к числу его этапов.
+  \[
+    \frac{1}{q}\left(\frac{n}{2} + \frac{n}{4} + \dots + 1\right)
+    = \frac{2^q - 1}{q}
+    = \frac{n - 1}{\log_2 n}
+    = O\left(\frac{n}{\log_2 n}\right)
+  \]
+
+  \medskip
+  \textbf{Опр.~3.} \underline{Ускорением} параллельного алгоритма называется отношение
+  \[
+    S_p = \frac{T_{\text{выполнения алгоритма на одном процессоре}}}{T_{\text{выполнения алгоритма на системе } p \text{ процессоров}}}
+  \]
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 12
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  \textbf{Опр.~4.} \underline{Ускорением} параллельного алгоритма по сравнению с
+  наилучшим последовательным алгоритмом называется отношение
+  \[
+    S'_p = \frac{T_{\text{выполнения наилучшего последовательного алгоритма на одном процессоре}}}{T_{\text{выполнения параллельного алгоритма на системе } p \text{ процессоров}}}
+  \]
+
+  \smallskip
+  \textbf{Опр.~5.} \underline{Эффективностью} параллельного алгоритма называется
+  \begin{gather*}
+    E_p = \frac{S_p}{p}; \qquad E'_p = \frac{S'_p}{p} \\
+    S_p \le p, \quad S'_p \le S_p \implies E'_p \le E_p \le 1 \\
+    \text{Max}: \quad S_p = p, \quad E_p = 1
+  \end{gather*}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 13
+\begin{frame}{Основные понятия параллелизма и векторизации (продолжение)}
+  Отсутствие максимального ускорения обусловлено различными факторами:
+  \begin{itemize}
+    \item отсутствие максимального параллелизма в алгоритме и/или
+          несбалансированность нагрузки процессоров;
+    \item обмены, конфликты памяти и затраты на время синхронизации.
+  \end{itemize}
+  Природа различная --- результат один: \textbf{задержки}.
+
+  \bigskip
+  \textbf{Опр.~6.} \underline{Временем подготовки данных} называются задержки,
+  вызванные обменами, конфликтами памяти или синхронизации и необходимые для того,
+  чтобы разместить данные, требующиеся для продолжения вычислений, в соответствующие
+  ячейки памяти.
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 14
+\begin{frame}{Формальная модель ускорения}
+  \[
+    S_p = \frac{T_1}{\left(\alpha_1 + \alpha_2 / k + \alpha_3 / p\right) T_1 + t_d}
+  \]
+
+  \smallskip
+  {\small
+  \begin{itemize}
+    \item $T_1$ --- время выполнения алгоритма на одном процессоре;
+    \item $\alpha_1$ --- доля последовательных вычислений;
+    \item $\alpha_2$ --- доля вычислений со средней степенью параллелизма $k < p$;
+    \item $\alpha_3$ --- доля вычислений с максимальной степенью параллелизма $p$;
+    \item $t_d$ --- общее время на подготовку данных.
+  \end{itemize}
+  }
+
+  \smallskip
+  \[
+    \alpha_1 + \alpha_2 + \alpha_3 = 1
+  \]
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 15
+\begin{frame}{Формальная модель ускорения (продолжение)}
+  \small
+  \begin{itemize}
+    \item \textbf{Следствие 1.} $\alpha_1 = \alpha_2 = 0,\; \alpha_3 = 1,\; t_d = 0 \implies S_p = p$
+    \item \textbf{Следствие 2.} $\alpha_1 = \alpha_3 = 0,\; \alpha_2 = 1,\; t_d = 0 \implies S_p = k$
+    \item \textbf{Следствие 3.} $\alpha_2 = 0,\; \alpha_1 = \alpha,\; \alpha_3 = 1 - \alpha,\; t_d = 0 \implies S_p = \dfrac{1}{\alpha + (1 - \alpha)/p}$
+  \end{itemize}
+
+  \smallskip
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.44\textheight,keepaspectratio]{assets/page15-amdahl-plot.png}
+
+        {\scriptsize Кривые $S_p(p)$ при $\alpha = 0{,}01;\; 0{,}02;\; 0{,}04$. Источник: \texttt{hpc-lec04.pdf}, стр.~15}
+      \end{center}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{center}
+        {\bfseries Закон Амдаля--Уэра}
+
+        \medskip
+        \begin{tabular}{@{}lrrr@{}}
+          \toprule
+          $\alpha \setminus p$ & $10$ & $100$ & $1000$ \\
+          \midrule
+          $0$      & $10$     & $100$    & $1000$ \\
+          $0{,}01$ & $9{,}17$ & $50{,}25$ & $90{,}99$ \\
+          $0{,}02$ & $8{,}47$ & $33{,}56$ & $47{,}66$ \\
+          $0{,}04$ & $7{,}35$ & $20{,}16$ & $24{,}41$ \\
+          \bottomrule
+        \end{tabular}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 16
+\begin{frame}{Формальная модель ускорения кластера}
+  \par\noindent{\small\bfseries Без учёта обменов (закон Амдаля):}
+  \vspace{-0.4em}
+  \[
+    S_N = \frac{T_0}{T_N}, \qquad
+    T_N = \alpha T_0 + \frac{1 - \alpha}{N} T_0
+    \implies
+    S_N = \frac{N}{\alpha N + 1 - \alpha} = \frac{N}{1 + \alpha(N - 1)}
+  \]
+
+  \noindent{\small\bfseries С учётом обменов:}
+  \vspace{-0.4em}
+  \[
+    T_N = \alpha T_0 + \frac{1 - \alpha}{N} T_0 + \sum_{i,j} \tau_{ij}
+  \]
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \[
+        \begin{aligned}
+          S_N = \frac{T_0}{T_N}
+            &= \frac{N}{1 - \alpha + \alpha N + \beta\gamma N^3} \\
+            &= \frac{1}{\alpha + (1 - \alpha)/N + \beta\gamma N^2}
+        \end{aligned}
+      \]
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}
+        \item $\beta$ --- коэфф. архитектуры системы;
+        \item $\gamma$ --- коэфф. отн. скорости процессоров к скорости коммуникаций.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 17
+\begin{frame}{Типичная форма ускорения кластера}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \begin{center}
+        \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{assets/page17-cluster-speedup-plot.png}
+
+        \smallskip
+        {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~17}
+      \end{center}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \[
+        S_n(n_{\mathrm{opt}}) = \frac{1}{\alpha + \dfrac{3(1 - \alpha)}{2 n_{\mathrm{opt}}}}
+      \]
+      \vspace{2.2em}
+      \[
+        n_{\mathrm{opt}} = \sqrt[3]{\frac{1 - \alpha}{2\beta\gamma}}
+      \]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 18
+\begin{frame}{Решение задачи на компьютере}
+  \begin{center}
+    \includegraphics[width=0.90\textwidth,height=0.66\textheight,keepaspectratio]{assets/page18-problem-to-computer.png}
+
+    \smallskip
+    {\scriptsize Цепочка этапов: Задача $\to$ Метод $\to$ Алгоритм $\to$ Технологии программирования $\to$ Программа $\to$ Компилятор $\to$ Компьютер.}
+
+    {\scriptsize Источник: \texttt{hpc-lec04.pdf}, стр.~18}
+  \end{center}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec04.pdf
+% source-page: 19
+\begin{frame}{Итоги}
+  \begin{itemize}
+    \item Решение задачи на параллельной вычислительной системе будет эффективным
+          только в том случае, если на всем пути от Задачи до Компьютера не возникнет
+          ни одного «узкого места»!
+    \bigskip
+    \item Центральная проблема: \textbf{отображение} программ и алгоритмов на
+          архитектуру параллельных вычислительных систем.
+  \end{itemize}
+\end{frame}
+
+\end{document}
