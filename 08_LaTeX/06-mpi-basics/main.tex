@@ -1,0 +1,1544 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.arrows,fit}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{orange!65!black},
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!3},
+  aboveskip=0.35\baselineskip,
+  belowskip=0.35\baselineskip,
+  breaklines=true,
+  literate=
+    {-}{{-}}1 {_}{{\_}}1 {<}{{<}}1 {>}{{>}}1
+    {а}{{а}}1 {б}{{б}}1 {в}{{в}}1 {г}{{г}}1 {д}{{д}}1 {е}{{е}}1 {ё}{{ё}}1 {ж}{{ж}}1
+    {з}{{з}}1 {и}{{и}}1 {й}{{й}}1 {к}{{к}}1 {л}{{л}}1 {м}{{м}}1 {н}{{н}}1 {о}{{о}}1
+    {п}{{п}}1 {р}{{р}}1 {с}{{с}}1 {т}{{т}}1 {у}{{у}}1 {ф}{{ф}}1 {х}{{х}}1 {ц}{{ц}}1
+    {ч}{{ч}}1 {ш}{{ш}}1 {щ}{{щ}}1 {ъ}{{ъ}}1 {ы}{{ы}}1 {ь}{{ь}}1 {э}{{э}}1 {ю}{{ю}}1 {я}{{я}}1
+    {А}{{А}}1 {Б}{{Б}}1 {В}{{В}}1 {Г}{{Г}}1 {Д}{{Д}}1 {Е}{{Е}}1 {Ё}{{Ё}}1 {Ж}{{Ж}}1
+    {З}{{З}}1 {И}{{И}}1 {Й}{{Й}}1 {К}{{К}}1 {Л}{{Л}}1 {М}{{М}}1 {Н}{{Н}}1 {О}{{О}}1
+    {П}{{П}}1 {Р}{{Р}}1 {С}{{С}}1 {Т}{{Т}}1 {У}{{У}}1 {Ф}{{Ф}}1 {Х}{{Х}}1 {Ц}{{Ц}}1
+    {Ч}{{Ч}}1 {Ш}{{Ш}}1 {Щ}{{Щ}}1 {Ъ}{{Ъ}}1 {Ы}{{Ы}}1 {Ь}{{Ь}}1 {Э}{{Э}}1 {Ю}{{Ю}}1 {Я}{{Я}}1
+    {–}{{--}}1 {—}{{---}}1 {«}{{«}}1 {»}{{»}}1
+}
+
+\title{Параллельное программирование на основе MPI}
+\subtitle{Раздел~4\_1. Образовательный комплекс «Введение в методы параллельного программирования»}
+\author{Исходный курс: Владимир Корхов (СПбГУ) \\ Перенос в LaTeX: Саша Р}
+\institute{Оригинальные слайды: В.\,П.~Гергель, ФВМК ННГУ им.~Н.\,И.~Лобачевского (2005)}
+\date{}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 2
+\begin{frame}{Содержание}
+  \begin{itemize}
+    \item MPI: основные понятия и определения
+    \medskip
+    \item Введение в MPI
+      \begin{itemize}
+        \smallskip
+        \item Инициализация и завершение MPI-программ
+        \smallskip
+        \item Определение количества и ранга процессов
+        \smallskip
+        \item Приём и передача сообщений
+        \smallskip
+        \item Определение времени выполнения MPI-программы
+        \smallskip
+        \item Коллективные операции передачи данных
+      \end{itemize}
+    \medskip
+    \item Пример: программа вычисления числа~$\pi$
+    \medskip
+    \item Заключение
+  \end{itemize}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 3
+\begin{frame}{Введение}
+  \vspace{0.2\baselineskip}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \small
+      В вычислительных системах с распределённой памятью процессоры работают независимо друг от друга.
+
+      \smallskip
+      Для организации параллельных вычислений необходимо уметь:
+      \begin{itemize}\setlength{\itemsep}{0.12em}
+        \item \textit{распределять} вычислительную нагрузку,
+        \item \textit{организовывать} информационное взаимодействие (\textit{передачу данных}) между процессорами.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+        node distance=0.32cm,
+        cpu/.style={draw=black!75, fill=cyan!18, minimum width=1.80cm, minimum height=0.52cm, font=\scriptsize, align=center},
+        cache/.style={draw=black!75, fill=green!18, minimum width=1.28cm, minimum height=0.38cm, font=\scriptsize, align=center},
+        mem/.style={draw=black!75, fill=blue!28!cyan!28, minimum width=1.80cm, minimum height=0.60cm, font=\scriptsize, align=center},
+        varrow/.style={draw=black!75, fill=white, double arrow, shape border rotate=90, minimum height=0.28cm, double arrow head extend=0.055cm, double arrow tip angle=110, inner sep=0.9pt},
+        harrow/.style={draw=black!75, fill=white, double arrow, minimum height=1.36cm, double arrow head extend=0.07cm, double arrow tip angle=110, inner sep=1.3pt},
+        outerbox/.style={draw=black!80, dash pattern=on 2pt off 1.5pt on 0.6pt off 1.5pt, line width=0.7pt, inner sep=3.5pt}
+      ]
+        % Левый узел
+        \node[cpu] (cpu1) {Процессор};
+        \node[cache, below=of cpu1] (cache1) {Кэш};
+        \node[mem, below=of cache1] (mem1) {Оперативная\\память};
+        \node[outerbox, fit=(cpu1)(cache1)(mem1)] (node1) {};
+        \node[varrow] at ($(cpu1.south)!0.5!(cache1.north)$) {};
+        \node[varrow] at ($(cache1.south)!0.5!(mem1.north)$) {};
+
+        % Правый узел
+        \node[cpu, right=1.82cm of cpu1] (cpu2) {Процессор};
+        \node[cache, below=of cpu2] (cache2) {Кэш};
+        \node[mem, below=of cache2] (mem2) {Оперативная\\память};
+        \node[outerbox, fit=(cpu2)(cache2)(mem2)] (node2) {};
+        \node[varrow] at ($(cpu2.south)!0.5!(cache2.north)$) {};
+        \node[varrow] at ($(cache2.south)!0.5!(mem2.north)$) {};
+
+        % Линии передачи данных
+        \node[harrow] (link) at ($(node1.east |- cache1)!0.5!(node2.west |- cache2)$) {};
+        \node[below=3pt of link, font=\fontsize{6}{7}\selectfont, align=center] {Линии\\передачи\\данных};
+      \end{tikzpicture}%
+      }
+    \end{column}
+  \end{columns}
+
+  \medskip
+  {\centering\small\textit{Решение всех перечисленных вопросов обеспечивает MPI~--- интерфейс передачи данных (message passing interface).}\par}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec07-mpi\_1.pdf}, стр.~3 (перерисована в TikZ).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 4
+\begin{frame}{Введение}
+  \begin{itemize}
+    \item В рамках MPI для решения задачи разрабатывается одна программа, она запускается на выполнение одновременно на всех имеющихся процессорах.
+    \medskip
+    \item Для организации различных вычислений на разных процессорах:
+      \begin{itemize}
+        \smallskip
+        \item есть возможность подставлять разные данные для программы на разных процессорах,
+        \smallskip
+        \item имеются средства для идентификации процессора, на котором выполняется программа.
+      \end{itemize}
+    \medskip
+    \item Такой способ организации параллельных вычислений обычно именуется как \textit{модель «одна программа~--- множество процессов» (single program multiple processes, или SPMP)}.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в англоязычной литературе и практике для этой модели чаще используется термин \textbf{SPMD} (\textit{Single Program, Multiple Data}): процессы выполняют копии одного кода на своих данных и в каждый момент могут находиться на разных ветвях программы.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 5
+\begin{frame}{Введение}
+  \begin{itemize}
+    \item В MPI существует множество операций передачи данных:
+      \begin{itemize}
+        \smallskip
+        \item обеспечиваются разные способы пересылки данных,
+        \smallskip
+        \item реализованы практически все основные коммуникационные операции.
+      \end{itemize}
+  \end{itemize}
+
+  \bigskip
+  \begin{center}
+    \textit{Эти возможности являются наиболее сильной стороной MPI\\(об этом, в частности, свидетельствует и само название MPI).}
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} коммуникационные операции в MPI классифицируются по двум независимым признакам~--- парные и коллективные, а также блокирующие и неблокирующие.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 6
+\begin{frame}{Введение}{Что означает MPI?}
+  \begin{itemize}
+    \item \textbf{MPI}~--- это стандарт, которому должны удовлетворять средства организации передачи сообщений.
+    \medskip
+    \item \textbf{MPI}~--- это программные средства, которые обеспечивают возможность передачи сообщений и при этом соответствуют всем требованиям стандарта MPI:
+      \begin{itemize}
+        \smallskip
+        \item программные средства должны быть организованы в виде библиотек программных модулей (\textit{библиотеки MPI}),
+        \smallskip
+        \item должны быть доступны для наиболее широко используемых алгоритмических языков C и Fortran.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} MPI~--- это спецификация, а MPICH и Open~MPI~--- её реализации; нельзя смешивать библиотеку одной реализации и средство запуска другой без подтверждённой совместимости. Актуальный стандарт (на 2026~г.)~--- MPI~5.0, утверждённый 5~июня 2025~года.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 7
+\begin{frame}{Введение}{Достоинства MPI}
+  \begin{itemize}
+    \item MPI позволяет существенно снизить остроту проблемы переносимости параллельных программ между разными компьютерными системами.
+    \medskip
+    \item MPI содействует повышению эффективности параллельных вычислений~--- практически для каждого типа вычислительных систем существуют реализации библиотек MPI.
+    \medskip
+    \item MPI уменьшает сложность разработки параллельных программ:
+      \begin{itemize}
+        \smallskip
+        \item большая часть основных операций передачи данных предусматривается стандартом MPI,
+        \smallskip
+        \item имеется большое количество библиотек параллельных методов, созданных с использованием MPI.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} переносимость семантики программы между системами не означает одинаковой производительности~--- размещение процессов, сеть и параметры запуска могут существенно отличаться.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 8
+\begin{frame}{Введение}{История разработки MPI}
+  \vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Дата & Событие \\
+    \midrule
+    1992~г. & Начало работ над стандартом библиотеки передачи сообщений (Oak Ridge National Laboratory, Rice University). \\
+    Ноябрь 1992~г. & Объявление рабочего варианта стандарта MPI~1. \\
+    Ноябрь 1993~г. & Обсуждение стандарта на конференции Supercomputing'93. \\
+    5~мая 1994~г. & Окончательный вариант стандарта MPI~1.0. \\
+    12~июня 1995~г. & Новая версия стандарта~--- MPI~1.1. \\
+    18~июля 1997~г. & Опубликован стандарт MPI-2: Extensions to the Message-Passing Interface. \\
+    \bottomrule
+  \end{tabularx}
+  \endgroup
+
+  \medskip
+  \begin{center}
+    \small\textit{Разработка стандарта MPI производится международным консорциумом MPI~Forum.}
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} даты на слайде отражают раннюю историю стандарта; дальнейшее развитие включало стандарты MPI-3.x, MPI-4.x и MPI~5.0 (2025).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 9
+\begin{frame}{MPI: основные понятия и определения}{Понятие параллельной программы (часть 1 из 2)}
+  \begin{itemize}
+    \item Под \textit{параллельной программой} в рамках MPI понимается множество одновременно выполняемых \textit{процессов}:
+      \begin{itemize}
+        \smallskip
+        \item процессы могут выполняться на разных процессорах; вместе с этим на одном процессоре могут располагаться несколько процессов,
+        \smallskip
+        \item каждый процесс параллельной программы порождается на основе копии одного и того же программного кода (\textit{модель SPMP}).
+      \end{itemize}
+    \medskip
+    \item Исходный программный код разрабатывается на алгоритмических языках C или Fortran с использованием библиотеки MPI.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} несколько процессов могут разделять одно ядро через переключение контекста, но для производительности это часто невыгодно (о термине SPMD см. с.~4).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 9
+\begin{frame}{MPI: основные понятия и определения}{Понятие параллельной программы (часть 2 из 2)}
+  \begin{itemize}
+    \item Количество процессов и число используемых процессоров определяется в момент запуска параллельной программы средствами среды исполнения MPI-программ.
+    \medskip
+    \item Все процессы программы последовательно перенумерованы.
+    \medskip
+    \item Номер процесса именуется \textit{рангом} процесса.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} все обращения к рангу имеют смысл в конкретном коммуникаторе; число процессов задаётся при запуске и используемой моделью создания процессов.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 10
+\begin{frame}{MPI: основные понятия и определения}
+  В основу MPI положены четыре основные концепции:
+  \medskip
+  \begin{itemize}
+    \item Тип операции передачи сообщения
+    \medskip
+    \item Тип данных, пересылаемых в сообщении
+    \medskip
+    \item Понятие коммуникатора (\textit{группы процессов})
+    \medskip
+    \item Понятие виртуальной топологии
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} коммуникатор объединяет группу процессов и отдельный контекст коммуникации; внутри контекста сообщения дополнительно различаются с помощью тегов.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 11
+\begin{frame}{MPI: основные понятия и определения}{Операции передачи данных}
+  \begin{itemize}
+    \item Основу MPI составляют операции передачи сообщений.
+    \medskip
+    \item Среди предусмотренных в составе MPI функций различаются:
+      \begin{itemize}
+        \smallskip
+        \item парные (\textit{point-to-point}) операции между двумя процессами,
+        \smallskip
+        \item коллективные (\textit{collective}) коммуникационные действия для одновременного взаимодействия нескольких процессов.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} при парной передаче сообщение сопоставляется по коммуникатору, отправителю и тегу; совпадение имён переменных или передача указателя сами по себе не открывают доступ к памяти другого процесса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 12
+\begin{frame}{MPI: основные понятия и определения}{Понятие коммуникаторов}
+  \begin{itemize}
+    \item \textit{Коммуникатор} в MPI~--- специально создаваемый служебный объект, объединяющий в своём составе группу процессов и ряд дополнительных параметров (\textit{контекст}):
+      \begin{itemize}
+        \smallskip
+        \item парные операции передачи данных выполняются для процессов, принадлежащих одному и тому же коммуникатору,
+        \smallskip
+        \item коллективные операции применяются одновременно для всех процессов коммуникатора.
+      \end{itemize}
+    \medskip
+    \item Указание используемого коммуникатора является обязательным для операций передачи данных в MPI.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} два коммуникатора с одной и той же группой участников изолируют независимые подсистемы программы; ранг процесса определяется в группе конкретного коммуникатора, а не глобально.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 13
+\begin{frame}{MPI: основные понятия и определения}{Понятие коммуникаторов}
+  \begin{itemize}
+    \item В ходе вычислений могут создаваться новые и удаляться существующие коммуникаторы.
+    \medskip
+    \item Один и тот же процесс может принадлежать разным коммуникаторам.
+    \medskip
+    \item Все имеющиеся в параллельной программе процессы входят в состав создаваемого по умолчанию коммуникатора с идентификатором \texttt{MPI\_COMM\_WORLD}.
+    \medskip
+    \item При необходимости передачи данных между процессами из разных групп необходимо создавать глобальный коммуникатор (\textit{intercommunicator}).
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} подкоммуникаторы~--- логические объекты (их создание не добавляет физических процессоров); \textit{intercommunicator} (интеркоммуникатор) связывает две непересекающиеся группы процессов.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 14
+\begin{frame}{MPI: основные понятия и определения}{Типы данных}
+  \begin{itemize}
+    \item При выполнении операций передачи сообщений для указания передаваемых или получаемых данных в функциях MPI необходимо указывать тип пересылаемых данных.
+    \medskip
+    \item MPI содержит большой набор \textit{базовых типов данных}, во многом совпадающих с типами данных в алгоритмических языках C и Fortran.
+    \medskip
+    \item В MPI имеются возможности для создания новых \textit{производных типов данных} для более точного и краткого описания содержимого пересылаемых сообщений.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} количество передаваемых данных (\texttt{count}) задаётся в элементах указанного типа MPI, а не в байтах; производные типы позволяют точно описывать несмежные фрагменты памяти и структуры.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 15
+\begin{frame}{MPI: основные понятия и определения}{Виртуальные топологии}
+  \begin{itemize}
+    \item Логическая топология линий связи между процессами имеет структуру полного графа (независимо от наличия реальных физических каналов связи между процессорами).
+    \medskip
+    \item В MPI имеется возможность представления множества процессов в виде \textit{решётки} произвольной размерности. При этом граничные процессы решёток могут быть объявлены соседними и, тем самым, на основе решёток могут быть определены структуры типа \textit{тор}.
+    \medskip
+    \item В MPI имеются средства и для формирования логических (виртуальных) топологий любого требуемого типа.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} виртуальная топология выражает логическое соседство (например, сеточное), но не перестраивает физическую сеть и не гарантирует одинаковой стоимости обменов всех со всеми.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 16
+\begin{frame}[fragile]{Основы MPI}{Инициализация и завершение MPI-программ}
+  \begin{itemize}
+    \item Первой вызываемой функцией MPI должна быть функция:
+      \begin{lstlisting}
+int MPI_Init(int *argc, char ***argv)
+\end{lstlisting}
+      {\small (служит для инициализации среды выполнения MPI-программы; параметрами функции являются количество аргументов в командной строке и текст самой командной строки).}
+    \smallskip
+    \item Последней вызываемой функцией MPI обязательно должна являться функция:
+      \begin{lstlisting}
+int MPI_Finalize(void)
+\end{lstlisting}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда опечатка \texttt{*agrc} вместо \texttt{*argc}. Правило «первая/последняя функция» относится к обычным коммуникациям (до \texttt{MPI\_Init} допустимы, например, \texttt{MPI\_Initialized}); все неблокирующие обмены нужно завершить до \texttt{MPI\_Finalize}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 17
+\begin{frame}[fragile]{Основы MPI}{Инициализация и завершение MPI-программ}
+  Структура параллельной программы, разработанная с использованием MPI, должна иметь следующий вид:
+  \smallskip
+  \begin{lstlisting}
+#include "mpi.h"
+int main(int argc, char *argv[]) {
+  <программный код без использования MPI-функций>
+  MPI_Init(&argc, &argv);
+  <программный код с использованием MPI-функций>
+  MPI_Finalize();
+  <программный код без использования MPI-функций>
+  return 0;
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда опечатка \texttt{\&agrc} вместо \texttt{\&argc} (с ней код не компилируется). В C прототипы \texttt{char *argv[]} и \texttt{char **argv} эквивалентны; проверки входа должны приводить все ранги к согласованному завершению.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 18
+\begin{frame}[fragile]{Основы MPI}{Определение количества и ранга процессов}
+  \begin{itemize}
+    \item Определение \textit{количества процессов} в выполняемой параллельной программе осуществляется при помощи функции:
+      \begin{lstlisting}
+int MPI_Comm_size(MPI_Comm comm, int *size)
+\end{lstlisting}
+    \medskip
+    \item Для определения \textit{ранга процесса} используется функция:
+      \begin{lstlisting}
+int MPI_Comm_rank(MPI_Comm comm, int *rank)
+\end{lstlisting}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} выходные значения записываются по переданным адресам \texttt{size} и \texttt{rank}; возвращаемое значение самих функций в C~--- это код ошибки (при успехе \texttt{MPI\_SUCCESS}), а не ранг процесса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 19
+\begin{frame}[fragile]{Основы MPI}{Определение количества и ранга процессов}
+  {\small Как правило, вызов функций \texttt{MPI\_Comm\_size} и \texttt{MPI\_Comm\_rank} выполняется сразу после \texttt{MPI\_Init}:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+#include "mpi.h"
+int main(int argc, char *argv[]) {
+  int ProcNum, ProcRank;
+  <программный код без использования MPI-функций>
+  MPI_Init(&argc, &argv);
+  MPI_Comm_size(MPI_COMM_WORLD, &ProcNum);
+  MPI_Comm_rank(MPI_COMM_WORLD, &ProcRank);
+  <программный код с использованием MPI-функций>
+  MPI_Finalize();
+  <программный код без использования MPI-функций>
+  return 0;
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда опечатка \texttt{\&agrc} в \texttt{MPI\_Init}. При $p = 1$ единственный ранг равен $0$, поэтому обмены должны проверять \texttt{ProcNum} и не обращаться к несуществующим рангам.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 20
+\begin{frame}{Основы MPI}{Определение количества и ранга процессов}
+  \begin{itemize}
+    \item Коммуникатор \texttt{MPI\_COMM\_WORLD} создаётся по умолчанию и представляет все процессы выполняемой параллельной программы.
+    \medskip
+    \item Ранг, получаемый при помощи функции \texttt{MPI\_Comm\_rank}, является рангом процесса, выполнившего вызов этой функции, и, тем самым, переменная \texttt{ProcRank} будет принимать различные значения в разных процессах.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{ProcRank}~--- локальная переменная в отдельном адресном пространстве каждого процесса; сама функция \texttt{MPI\_Comm\_rank} не выполняет рассылку пользовательских данных между процессами.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 21
+\begin{frame}[fragile]{Основы MPI}{Передача сообщений: функция \texttt{MPI\_Send}}
+  {\small Для \textit{передачи сообщения} процесс-отправитель должен выполнить функцию:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+int MPI_Send(void *buf, int count, MPI_Datatype type,
+             int dest, int tag, MPI_Comm comm)
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.02}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    buf & адрес буфера памяти, в котором располагаются данные отправляемого сообщения; \\
+    count & количество элементов данных в сообщении; \\
+    type & тип элементов данных пересылаемого сообщения; \\
+    dest & ранг процесса, которому отправляется сообщение; \\
+    tag & значение-тег, используемое для идентификации сообщений; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} возврат \texttt{MPI\_Send} означает возможность повторного использования \texttt{buf}, но не доказывает обработку сообщения получателем; стандартный режим может ждать приёма.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 22
+\begin{frame}{Основы MPI}{Базовые типы данных MPI для языка C}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \textbf{Передача сообщений}
+
+      \medskip
+      Базовые типы данных MPI для алгоритмического языка~C.
+
+      \vfill
+      {\scriptsize\raggedright\textbf{Примечание:} \texttt{MPI\_BYTE}~--- единица неформатированных данных, \texttt{MPI\_PACKED}~--- упакованное содержимое. В стандарте \texttt{MPI\_CHAR} соответствует \texttt{char} (при наличии также есть \texttt{MPI\_SIGNED\_CHAR} и фиксированные типы вроде \texttt{MPI\_UINT64\_T}).}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \begingroup
+      \scriptsize
+      \renewcommand{\arraystretch}{0.92}
+      \begin{tabularx}{\linewidth}{@{}>{\ttfamily}l >{\ttfamily}X@{}}
+        \toprule
+        \textrm{\textbf{MPI\_Datatype}} & \textrm{\textbf{C Datatype}} \\
+        \midrule
+        MPI\_BYTE & \textrm{---} \\
+        MPI\_CHAR & signed char \\
+        MPI\_DOUBLE & double \\
+        MPI\_FLOAT & float \\
+        MPI\_INT & int \\
+        MPI\_LONG & long \\
+        MPI\_LONG\_DOUBLE & long double \\
+        MPI\_PACKED & \textrm{---} \\
+        MPI\_SHORT & short \\
+        MPI\_UNSIGNED\_CHAR & unsigned char \\
+        MPI\_UNSIGNED & unsigned int \\
+        MPI\_UNSIGNED\_LONG & unsigned long \\
+        MPI\_UNSIGNED\_SHORT & unsigned short \\
+        \bottomrule
+      \end{tabularx}
+      \endgroup
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 23
+\begin{frame}{Основы MPI}{Передача сообщений: буфер и тег}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Отправляемое сообщение определяется через указание блока памяти (\textit{буфера}), в котором это сообщение располагается. Используемая для указания буфера триада \texttt{(buf, count, type)} входит в состав параметров практически всех функций передачи данных.
+    \item Процессы, между которыми выполняется передача данных, обязательно должны принадлежать коммуникатору, указываемому в функции \texttt{MPI\_Send}.
+    \item Параметр \texttt{tag} используется только при необходимости различения передаваемых сообщений, в противном случае в качестве значения параметра может быть использовано произвольное целое число.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в \texttt{MPI\_Send} тег не может быть отрицательным~--- допустим диапазон $0 \leq \text{tag} \leq \texttt{MPI\_TAG\_UB}$ (для первого протокола удобно значение \texttt{0}). Буфер должен существовать и вмещать не менее \texttt{count} элементов.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 24
+\begin{frame}[fragile]{Основы MPI}{Приём сообщений: функция \texttt{MPI\_Recv}}
+  {\small Для \textit{приёма сообщения} процесс-получатель должен выполнить функцию:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+int MPI_Recv(void *buf, int count, MPI_Datatype type,
+             int source, int tag, MPI_Comm comm, MPI_Status *status)
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    buf, count, type & буфер памяти для приёма сообщения; \\
+    source & ранг процесса, от которого должен быть выполнен приём сообщения; \\
+    tag & тег сообщения, которое должно быть принято для процесса; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных; \\
+    status & указатель на структуру данных с информацией о результате выполнения операции приёма данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} параметр \texttt{count} при приёме задаёт допустимую ёмкость буфера и может превышать фактическую длину принятого сообщения.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 25
+\begin{frame}{Основы MPI}{Приём сообщений: размер буфера и шаблоны}
+  \begin{itemize}
+    \item Буфер памяти должен быть достаточным для приёма сообщения, а тип элементов передаваемого и принимаемого сообщений должны совпадать; при нехватке памяти часть сообщения будет потеряна и в коде завершения функции будет зафиксирована ошибка переполнения.
+    \medskip
+    \item При необходимости приёма сообщения от любого процесса-отправителя для параметра \texttt{source} может быть указано значение \texttt{MPI\_ANY\_SOURCE}.
+    \medskip
+    \item При необходимости приёма сообщения с любым тегом для параметра \texttt{tag} может быть указано значение \texttt{MPI\_ANY\_TAG}.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} переполнение приёмного буфера (\textit{truncation})~--- ошибка, при обработчике по умолчанию аварийно завершающая программу. При использовании \texttt{MPI\_ANY\_SOURCE}/\texttt{MPI\_ANY\_TAG} протокол требует особой осторожности.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 26
+\begin{frame}[fragile]{Основы MPI}{Приём сообщений: структура \texttt{MPI\_Status} и \texttt{MPI\_Get\_count}}
+  \begin{itemize}
+    \item Параметр \texttt{status} позволяет определить ряд характеристик принятого сообщения:
+      \begin{itemize}
+        \smallskip
+        \item \texttt{status.MPI\_SOURCE}~--- ранг процесса-отправителя принятого сообщения;
+        \smallskip
+        \item \texttt{status.MPI\_TAG}~--- тег принятого сообщения.
+      \end{itemize}
+    \medskip
+    \item Функция
+      \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.2\baselineskip, belowskip=0.2\baselineskip]
+int MPI_Get_count(MPI_Status *status, MPI_Datatype type, int *count)
+\end{lstlisting}
+      возвращает в переменной \texttt{count} количество элементов типа \texttt{type} в принятом сообщении.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} если статус не требуется, передают \texttt{MPI\_STATUS\_IGNORE} (нельзя передавать произвольный неинициализированный указатель). В оригинале слайда у \texttt{MPI\_Get\_count} опущен возвращаемый тип \texttt{int}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 27
+\begin{frame}{Основы MPI}{Приём сообщений: блокирующий характер \texttt{MPI\_Recv}}
+  \begin{itemize}
+    \item Функция \texttt{MPI\_Recv} является \textit{блокирующей} для процесса-получателя, т.\,е. его выполнение приостанавливается до завершения работы функции.
+    \medskip
+    \item Таким образом, если по каким-то причинам ожидаемое для приёма сообщение будет отсутствовать, выполнение параллельной программы будет блокировано.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} типичные причины зависания~--- несовпадающий тег, другой коммуникатор, ошибочный ранг или невыполненная ветвь отправки. Добавление \texttt{MPI\_Barrier} не создаёт отсутствующее сообщение.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 28
+\begin{frame}[fragile]{Основы MPI}{Первая параллельная программа с использованием MPI}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.05em}
+    \item Каждый процесс определяет свой ранг, после чего действия в программе разделяются (разные процессы выполняют различные действия).
+    \item Все процессы, кроме процесса с рангом~0, передают значение своего ранга нулевому процессу.
+    \item Процесс с рангом~0 сначала печатает значение своего ранга, а далее последовательно принимает сообщения с рангами процессов и также печатает их значения.
+    \item Возможный вариант результатов печати процесса~0:
+  \end{itemize}}
+  \begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.08\baselineskip]
+Hello from process 0
+Hello from process 2
+Hello from process 1
+Hello from process 3
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} демонстрация протокола сбора через корень; при \texttt{MPI\_ANY\_SOURCE} порядок печати зависит от готовности отправителей.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 29
+\begin{frame}[fragile]{Основы MPI}{Первая параллельная программа: исходный код (часть 1 из 2)}
+  {\small Заголовки, локальные переменные и инициализация среды MPI:}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+#include <stdio.h>
+#include "mpi.h"
+int main(int argc, char* argv[]) {
+    int ProcNum, ProcRank, RecvRank;
+    MPI_Status Status;
+    MPI_Init(&argc, &argv);
+    MPI_Comm_size(MPI_COMM_WORLD, &ProcNum);
+    MPI_Comm_rank(MPI_COMM_WORLD, &ProcRank);
+    // далее ветвление по ProcRank: часть 2 из 2
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item После \texttt{MPI\_Init} каждый процесс узнаёт общее число процессов \texttt{ProcNum} и свой ранг \texttt{ProcRank} в \texttt{MPI\_COMM\_WORLD}.
+    \item Переменная \texttt{Status} хранит сведения о принятом сообщении в корневом процессе.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} на исходном слайде код представлен изображением (переписан текстом); ветвление \texttt{if}/\texttt{else} и \texttt{MPI\_Finalize()} приведены на следующем слайде.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 29
+\begin{frame}[fragile]{Основы MPI}{Первая параллельная программа: исходный код (часть 2 из 2)}
+  {\small Разделение ролей (\texttt{if}/\texttt{else}) и завершение программы:}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+    if (ProcRank == 0) {
+      // Действия, выполняемые только процессом с рангом 0
+      printf("\n Hello from process %3d", ProcRank);
+      for (int i = 1; i < ProcNum; i++) {
+        MPI_Recv(&RecvRank, 1, MPI_INT, MPI_ANY_SOURCE,
+                 MPI_ANY_TAG, MPI_COMM_WORLD, &Status);
+        printf("\n Hello from process %3d", RecvRank);
+      }
+    } else // Сообщение, отправляемое всеми процессами, кроме 0
+      MPI_Send(&ProcRank, 1, MPI_INT, 0, 0, MPI_COMM_WORLD);
+    MPI_Finalize();
+    return 0;
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} на исходном слайде код представлен изображением (основные блоки \texttt{if} и \texttt{else} выделены рамками); при $p = 1$ цикл приёмов \texttt{for} пустой, и программа завершается корректно.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 30
+\begin{frame}[fragile]{Основы MPI}{Первая параллельная программа: замечания о порядке приёма}
+  \begin{itemize}
+    \item Порядок приёма сообщений заранее не определён и зависит от условий выполнения параллельной программы (более того, этот порядок может изменяться от запуска к запуску). Если это не приводит к потере эффективности, следует обеспечивать однозначность расчётов и при использовании параллельных вычислений:
+  \end{itemize}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.2\baselineskip, belowskip=0.2\baselineskip]
+MPI_Recv(&RecvRank, 1, MPI_INT, i, MPI_ANY_TAG,
+         MPI_COMM_WORLD, &Status)
+\end{lstlisting}
+  \begin{itemize}
+    \item Указание ранга процесса-отправителя регламентирует порядок приёма сообщений.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} приём от конкретного \texttt{i} заставляет корень ждать медленного участника при готовых остальных; для упорядоченного отчёта можно принимать с \texttt{MPI\_ANY\_SOURCE}, сохранять в массив по рангу и выводить в конце.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 31
+\begin{frame}[fragile]{Основы MPI}{Первая параллельная программа: разделение ролей}
+  \begin{itemize}
+    \item Можно рекомендовать при увеличении объёма разрабатываемых программ выносить программный код разных процессов в отдельные программные модули (функции). Общая схема MPI-программы в этом случае будет иметь вид:
+  \end{itemize}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.2\baselineskip, belowskip=0.2\baselineskip]
+MPI_Comm_rank(MPI_COMM_WORLD, &ProcRank);
+if (ProcRank == 0) DoProcess0();
+else if (ProcRank == 1) DoProcess1();
+else if (ProcRank == 2) DoProcess2();
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} вынесение ролей в функции улучшает читаемость, но ветвление по каждому номеру плохо масштабируется. Обычно рабочий алгоритм параметризуют рангом и размером блока, оставляя отдельную роль лишь для корня или менеджера.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 32
+\begin{frame}{Основы MPI}{Коды завершения и обработка ошибок}
+  \begin{itemize}
+    \item Для контроля правильности выполнения все функции MPI возвращают в качестве своего значения \textit{код завершения}. При успешном выполнении функции возвращаемый код равен \texttt{MPI\_SUCCESS}. Другие значения кода завершения свидетельствуют об обнаружении тех или иных ошибочных ситуаций в ходе выполнения функций:
+  \end{itemize}
+  \smallskip
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{6pt}---\hspace{6pt}} >{\raggedright\arraybackslash}X@{}}
+    MPI\_ERR\_BUFFER & неправильный указатель на буфер; \\
+    MPI\_ERR\_COMM & неправильный коммуникатор; \\
+    MPI\_ERR\_RANK & неправильный ранг процесса и др.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} утверждение про «все функции» неточно~--- например, \texttt{MPI\_Wtime} возвращает \texttt{double}. Кроме того, обработчик по умолчанию (\texttt{MPI\_ERRORS\_ARE\_FATAL}) прерывает программу до проверки кода; для диагностики используют \texttt{MPI\_ERRORS\_RETURN}, но продолжение после ошибки не всегда безопасно.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 33
+\begin{frame}[fragile]{Основы MPI}{Определение времени выполнения MPI-программы}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item Необходимо определять время выполнения вычислений для оценки достигаемого ускорения за счёт использования параллелизма.
+    \item Получение времени текущего момента выполнения программы обеспечивается при помощи функции:
+      \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+double MPI_Wtime(void)
+\end{lstlisting}
+    \item Точность измерения времени может зависеть от среды выполнения параллельной программы. Для определения текущего значения точности может быть использована функция:
+      \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+double MPI_Wtick(void)
+\end{lstlisting}
+      {\footnotesize (время в секундах между двумя последовательными показателями времени аппаратного таймера используемой системы).}
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{MPI\_Wtime} возвращает локальное настенное время (часы разных узлов нельзя вычитать друг из друга без синхронизации). Обычно каждый ранг замеряет свою длительность, а для общего времени берут \texttt{MPI\_MAX}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 34
+\begin{frame}{Коллективные операции передачи данных}{Учебная задача суммирования элементов вектора}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item Будем использовать учебную \textit{задачу суммирования} элементов вектора~$x$:
+      \par\smallskip\centerline{$\displaystyle S = \sum_{i=1}^{n} x_i.$}\smallskip
+    \item Для решения необходимо разделить данные на равные блоки, передать эти блоки процессам, выполнить в процессах суммирование полученных данных, собрать значения вычисленных частных сумм на одном из процессов и сложить значения частных сумм для получения общего результата решаемой задачи.
+    \item Для более простого изложения примера процессам программы будет передаваться весь суммируемый вектор, а не отдельные блоки этого вектора.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} корректная схема включает каждый элемент ровно в один блок; на практике вместо рассылки всего вектора используют \texttt{MPI\_Scatterv} или генерацию по индексу.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 35
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Рассылка от одного процесса всем (парные обмены)}
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Необходимо передать значения вектора~$x$ всем процессам параллельной программы.
+    \item Можно воспользоваться рассмотренными ранее функциями парных операций передачи данных:
+      \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+MPI_Comm_size(MPI_COMM_WORLD, &ProcNum);
+for (i = 1; i < ProcNum; i++)
+  MPI_Send(&x, n, MPI_DOUBLE, i, 0, MPI_COMM_WORLD);
+\end{lstlisting}
+    \item Повторение операций передачи приводит к суммированию затрат (латентностей) на подготовку передаваемых сообщений.
+    \item Данная операция может быть выполнена за меньшее число операций передачи данных.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в фрагменте оригинала указано \texttt{\&x}~--- если \texttt{x} является указателем \texttt{double *x}, передавать нужно \texttt{x}, а не \texttt{\&x}. Линейный цикл повторяет старт $p - 1$ раз на корне, тогда как древовидный \texttt{MPI\_Bcast} сокращает число стадий.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 36
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Широковещательная рассылка: функция \texttt{MPI\_Bcast}}
+  {\small \textit{Широковещательная рассылка} данных может быть обеспечена при помощи функции MPI:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+int MPI_Bcast(void *buf, int count, MPI_Datatype type,
+              int root, MPI_Comm comm)
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.05}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    buf, count, type & буфер памяти с отправляемым сообщением (для процесса с рангом~\texttt{0}) и для приёма сообщений (для всех остальных процессов); \\
+    root & ранг процесса, выполняющего рассылку данных; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в роли источника выступает любой заданный ранг \texttt{root}, а не только~\texttt{0} (подпись слайда с~\texttt{0}~--- частный случай). Вызов \texttt{MPI\_Bcast} выполняют все участники коммуникатора, включая \texttt{root}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 37
+\begin{frame}{Коллективные операции передачи данных}{Схема работы функции \texttt{MPI\_Bcast}}
+  {\small Функция \texttt{MPI\_Bcast} осуществляет рассылку данных из буфера \texttt{buf}, содержащего \texttt{count} элементов типа \texttt{type}, с процесса, имеющего номер \texttt{root}, всем процессам, входящим в коммуникатор \texttt{comm}:}
+
+  \smallskip
+  \begin{center}
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=2.25cm, minimum height=0.40cm, inner sep=0pt},
+      starbox/.style={draw=black!80, circle, inner sep=0pt, minimum size=0.28cm, font=\scriptsize},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % Левая колонка (до)
+      \node[font=\scriptsize] at (0.1, 2.35) {процессы};
+      \node[box] (L0) at (1.5, 1.90) {};
+      \node[box] (L1) at (1.5, 1.38) {};
+      \node[box] (Lr) at (1.5, 0.72) {};
+      \node[box] (Lp) at (1.5, 0.06) {};
+
+      \node[lbl] at (0.25, 1.90) {0};
+      \node[lbl] at (0.25, 1.38) {1};
+      \node[dots] at (0.55, 1.05) {\dots};
+      \node[lbl] at (0.25, 0.72) {root};
+      \node[dots] at (0.55, 0.39) {\dots};
+      \node[lbl] at (0.25, 0.06) {$p-1$};
+
+      \node[starbox] at (0.62, 0.72) {$*$};
+      \node[font=\scriptsize] at (1.5, -0.40) {а) до начала операции};
+
+      % Правая колонка (после)
+      \node[font=\scriptsize] at (6.0, 2.35) {процессы};
+      \node[box] (R0) at (7.4, 1.90) {};
+      \node[box] (R1) at (7.4, 1.38) {};
+      \node[box] (Rr) at (7.4, 0.72) {};
+      \node[box] (Rp) at (7.4, 0.06) {};
+
+      \node[lbl] at (6.15, 1.90) {0};
+      \node[lbl] at (6.15, 1.38) {1};
+      \node[dots] at (6.45, 1.05) {\dots};
+      \node[lbl] at (6.15, 0.72) {root};
+      \node[dots] at (6.45, 0.39) {\dots};
+      \node[lbl] at (6.15, 0.06) {$p-1$};
+
+      \foreach \y in {1.90, 1.38, 0.72, 0.06} {
+        \node[starbox] at (6.52, \y) {$*$};
+      }
+      \node[font=\scriptsize] at (7.4, -0.40) {б) после завершения операции};
+
+      % Стрелки рассылки (до левых подписей)
+      \draw[->, >=stealth] (Lr.east) -- (5.25, 1.90);
+      \draw[->, >=stealth] (Lr.east) -- (5.25, 1.38);
+      \draw[->, >=stealth] (Lr.east) -- (5.25, 0.72);
+      \draw[->, >=stealth] (Lr.east) -- (5.25, 0.06);
+    \end{tikzpicture}
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec07-mpi\_1.pdf}, стр.~37 (перерисована в TikZ). После \texttt{MPI\_Bcast} копии остаются независимыми в памяти каждого процесса.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 38
+\begin{frame}{Коллективные операции передачи данных}{Обязательность вызова \texttt{MPI\_Bcast} всеми участниками}
+  \begin{itemize}
+    \item Функция \texttt{MPI\_Bcast} определяет коллективную операцию: вызов функции \texttt{MPI\_Bcast} должен быть осуществлён всеми процессами указываемого коммуникатора.
+    \medskip
+    \item Указываемый в функции \texttt{MPI\_Bcast} буфер памяти имеет различное назначение в разных процессах:
+      \begin{itemize}
+        \smallskip
+        \item для процесса с рангом \texttt{root}, с которого осуществляется рассылка данных, в этом буфере должно находиться рассылаемое сообщение;
+        \smallskip
+        \item для всех остальных процессов указываемый буфер предназначен для приёма передаваемых данных.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} нельзя вызывать \texttt{MPI\_Bcast} только внутри \texttt{if (rank == root)}. Коллективная операция не обязана действовать как глобальный барьер: она гарантирует согласованную передачу данных.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 39
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Пример суммы вектора: ввод и рассылка (часть 1 из 2)}
+  {\small Объявление буферов, инициализация на процессе~0 и рассылка \texttt{MPI\_Bcast}:}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.1\baselineskip, belowskip=0.1\baselineskip]
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "mpi.h"
+int main(int argc, char* argv[]) {
+    double x[100], TotalSum, ProcSum = 0.0;
+    int    ProcRank, ProcNum, N = 100;
+    MPI_Status Status;
+    MPI_Init(&argc, &argv);
+    MPI_Comm_size(MPI_COMM_WORLD, &ProcNum);
+    MPI_Comm_rank(MPI_COMM_WORLD, &ProcRank);
+    if (ProcRank == 0) DataInitialization(x, N);
+    MPI_Bcast(x, N, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} на исходном слайде код представлен растровыми изображениями (переписан текстом); вычисление локальной суммы приведено на следующем слайде.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 39
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Пример суммы вектора: локальное суммирование (часть 2 из 2)}
+  {\small Разбиение индексов и вычисление частичной суммы на каждом процессе:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.15\baselineskip]
+    // на каждом процессе суммируются элементы вектора x от i1 до i2
+    int k  = N / ProcNum;
+    int i1 = k * ProcRank;
+    int i2 = k * (ProcRank + 1);
+    if (ProcRank == ProcNum - 1) i2 = N;
+    for (int i = i1; i < i2; i++)
+        ProcSum = ProcSum + x[i];
+\end{lstlisting}
+
+  \smallskip
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item {\small Цикл проходит по полуинтервалу $[i_1, i_2)$, а при $N \bmod p \neq 0$ (и особенно при $p > N$) приведённое разбиение перегружает последний процесс.}
+    \item {\small Корректное равномерное разбиение: $q = N / p$, $r = N \bmod p$, $\mathrm{count}(rank) = q + (rank < r)$, $\mathrm{start}(rank) = rank \cdot q + \min(rank, r)$.}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} для проверки разбиения используйте тесты с неделимым $N$ (например, $N = 10, p = 3$: $[0,4)$, $[4,7)$, $[7,10)$) и случаем $p > N$.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 40
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Пример суммы вектора: сбор частных сумм и вывод}
+  {\small Сборка сумм на процессе~0, вывод результата и завершение (продолжение со с.~41):}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.08\baselineskip, belowskip=0.08\baselineskip]
+    // сборка частичных сумм на процессе с рангом 0
+    if (ProcRank == 0) {
+      TotalSum = ProcSum;
+      for (int i = 1; i < ProcNum; i++) {
+        MPI_Recv(&ProcSum, 1, MPI_DOUBLE, MPI_ANY_SOURCE, 0,
+                 MPI_COMM_WORLD, &Status);
+        TotalSum = TotalSum + ProcSum;
+      }
+    } else // все процессы отсылают свои частичные суммы
+      MPI_Send(&ProcSum, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+    if (ProcRank == 0)
+      printf("\nTotal Sum = %10.2f", TotalSum);
+    MPI_Finalize();
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} на исходном слайде код представлен изображением (в оригинале в \texttt{main} опущен \texttt{return 0;}). При \texttt{MPI\_ANY\_SOURCE} порядок сложения \texttt{double} может меняться; далее эту схему заменит \texttt{MPI\_Reduce}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 41
+\begin{frame}{Коллективные операции передачи данных}{Передача от всех одному: поэлементная редукция}
+  {\small Процедура сбора и последующего суммирования данных является примером часто выполняемой коллективной \textit{операции передачи данных от всех процессов одному процессу}, в которой над собираемыми значениями осуществляется та или иная обработка данных.}
+
+  \smallskip
+  \begin{center}
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=2.45cm, minimum height=0.42cm, inner sep=0pt},
+      cell/.style={draw=black!80, font=\tiny, minimum height=0.32cm, inner sep=1.5pt},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % До (слева)
+      \node[font=\scriptsize] at (0.28, 2.35) {процессы};
+      \tikzset{box/.append style={minimum width=2.75cm}}
+      \node[box] (L0) at (1.98, 1.90) {};
+      \node[box] (L1) at (1.98, 1.38) {};
+      \node[box] (Li) at (1.98, 0.72) {};
+      \node[box] (Lp) at (1.98, 0.06) {};
+
+      \node[lbl] at (0.48, 1.90) {0};
+      \node[lbl] at (0.48, 1.38) {1};
+      \node[dots] at (0.35, 1.05) {\dots};
+      \node[lbl] at (0.48, 0.72) {$i$};
+      \node[dots] at (0.35, 0.39) {\dots};
+      \node[lbl] at (0.48, 0.06) {$p-1$};
+
+      \node[font=\tiny] at (1.98, 1.90) {$x_{00}\;\; x_{01}\;\; \dots\;\; x_{0,n-1}$};
+      \node[font=\tiny] at (1.98, 1.38) {$x_{10}\;\; x_{11}\;\; \dots\;\; x_{1,n-1}$};
+      \node[font=\tiny] at (1.98, 0.72) {$x_{i0}\;\; x_{i1}\;\; \dots\;\; x_{i,n-1}$};
+      \node[font=\tiny] at (1.98, 0.06) {$x_{p-1,0}\;\; \dots\;\; x_{p-1,n-1}$};
+
+      \node[font=\scriptsize] at (1.98, -0.38) {а) до начала операции};
+
+      % После (справа)
+      \node[font=\scriptsize] at (6.75, 2.35) {процессы};
+      \node[box] (R0) at (8.45, 1.90) {};
+      \node[box] (R1) at (8.45, 1.38) {};
+      \node[box] (Rr) at (8.45, 0.72) {};
+      \node[box] (Rp) at (8.45, 0.06) {};
+
+      \node[lbl] at (6.95, 1.90) {0};
+      \node[lbl] at (6.95, 1.38) {1};
+      \node[dots] at (6.75, 1.05) {\dots};
+      \node[lbl] at (6.95, 0.72) {root};
+      \node[dots] at (6.75, 0.39) {\dots};
+      \node[lbl] at (6.95, 0.06) {$p-1$};
+
+      \node[font=\tiny] at (8.45, 0.72) {$y_0\;\; y_1\;\; y_2\;\; \dots\;\; y_{n-1}$};
+      \node[font=\scriptsize] at (8.45, -0.38) {б) после завершения операции};
+
+      % Стрелки к root
+      \draw[->, >=stealth] (L0.east) -- (5.80, 0.76);
+      \draw[->, >=stealth] (L1.east) -- (5.80, 0.73);
+      \draw[->, >=stealth] (Li.east) -- (5.80, 0.71);
+      \draw[->, >=stealth] (Lp.east) -- (5.80, 0.68);
+
+      % Формула справа
+      \node[font=\scriptsize, anchor=west] at (10.10, 0.72) {$\displaystyle y_j = \bigotimes_{i=0}^{p-1} x_{ij},\;\; 0 \leq j < n$};
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} редукция объединяет одноимённые позиции (для склейки массивов служит \texttt{MPI\_Gather}). На схеме в оригинале ошибочно указан индекс $n-1$ вместо $p-1$ в строке $p-1$ и верхнем пределе $\otimes$.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 42
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Передача от всех одному: функция \texttt{MPI\_Reduce}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.05\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Reduce(void *sendbuf, void *recvbuf, int count,
+               MPI_Datatype type, MPI_Op op, int root, MPI_Comm comm)
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{1pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.02}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    sendbuf & буфер памяти с отправляемым сообщением; \\
+    recvbuf & буфер памяти для результирующего сообщения (значим только у процесса с рангом~\texttt{root}); \\
+    count & количество элементов в сообщениях; \\
+    type & тип элементов сообщений; \\
+    op & операция, которая должна быть выполнена над данными; \\
+    root & ранг процесса, на котором должен быть получен результат; \\
+    comm & коммуникатор, в рамках которого выполняется операция.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в \texttt{MPI\_Reduce} участвуют все процессы коммуникатора, но итог получает только \texttt{root} (если результат нужен всем, применяют \texttt{MPI\_Allreduce}). Обычно \texttt{sendbuf} и \texttt{recvbuf} различны (либо используют \texttt{MPI\_IN\_PLACE}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 43
+\begin{frame}{Коллективные операции передачи данных}{Типы операций MPI для функций редукции}
+  \begingroup
+  \scriptsize
+  \renewcommand{\arraystretch}{0.95}
+  \begin{tabularx}{\textwidth}{@{}>{\ttfamily}l X@{}}
+    \toprule
+    \textrm{\textbf{Операция}} & \textbf{Описание} \\
+    \midrule
+    MPI\_MAX & Определение максимального значения \\
+    MPI\_MIN & Определение минимального значения \\
+    MPI\_SUM & Определение суммы значений \\
+    MPI\_PROD & Определение произведения значений \\
+    MPI\_LAND & Выполнение логической операции «И» над значениями сообщений \\
+    MPI\_BAND & Выполнение битовой операции «И» над значениями сообщений \\
+    MPI\_LOR & Выполнение логической операции «ИЛИ» над значениями сообщений \\
+    MPI\_BOR & Выполнение битовой операции «ИЛИ» над значениями сообщений \\
+    MPI\_LXOR & Выполнение логической операции исключающего «ИЛИ» над значениями сообщений \\
+    MPI\_BXOR & Выполнение битовой операции исключающего «ИЛИ» над значениями сообщений \\
+    MPI\_MAXLOC & Определение максимальных значений и их индексов \\
+    MPI\_MINLOC & Определение минимальных значений и их индексов \\
+    \bottomrule
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} допустимость операции зависит от типа данных; логические и битовые операции не взаимозаменяемы, а \texttt{MPI\_MAXLOC}/\texttt{MPI\_MINLOC} используют специальные парные типы (значение + индекс).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 44
+\begin{frame}{Коллективные операции передачи данных}{Семантика операций редукции}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item \texttt{MPI\_MAX} и \texttt{MPI\_MIN} ищут поэлементные максимум и минимум;
+    \item \texttt{MPI\_SUM} вычисляет поэлементную сумму векторов;
+    \item \texttt{MPI\_PROD} вычисляет поэлементное произведение векторов;
+    \item \texttt{MPI\_LAND}, \texttt{MPI\_BAND}, \texttt{MPI\_LOR}, \texttt{MPI\_BOR}, \texttt{MPI\_LXOR}, \texttt{MPI\_BXOR}~--- логические и двоичные операции И, ИЛИ, исключающее ИЛИ;
+    \item \texttt{MPI\_MAXLOC}, \texttt{MPI\_MINLOC}~--- поиск индексированного минимума/максимума.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} сложение чисел с плавающей точкой не является строго ассоциативным~--- MPI может перестраивать дерево редукции, поэтому при смене $p$ младшие биты суммы могут меняться (для проверок задают допуск).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 45
+\begin{frame}{Коллективные операции передачи данных}{Правила согласованного вызова \texttt{MPI\_Reduce}}
+  \begin{itemize}
+    \item Функция \texttt{MPI\_Reduce} определяет коллективную операцию и, тем самым, вызов функции должен быть выполнен всеми процессами указываемого коммуникатора; все вызовы функции должны содержать одинаковые значения параметров \texttt{count}, \texttt{type}, \texttt{op}, \texttt{root}, \texttt{comm}.
+    \medskip
+    \item Передача сообщений должна быть выполнена всеми процессами, результат операции будет получен только процессом с рангом~\texttt{root}.
+    \medskip
+    \item Выполнение операции редукции осуществляется над отдельными элементами передаваемых сообщений.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} адреса буферов \texttt{sendbuf}/\texttt{recvbuf}, конечно, локальны у каждого процесса. При расхождении \texttt{root} или порядка коллективов программа может зависнуть.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 46
+\begin{frame}{Коллективные операции передачи данных}{Пример выполнения операции суммирования (\texttt{MPI\_Reduce})}
+  \begin{center}
+    \resizebox{0.92\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=2.45cm, minimum height=0.46cm, inner sep=0pt},
+      lbl/.style={font=\scriptsize, anchor=east}
+    ]
+      % До (слева)
+      \node[font=\scriptsize] at (0.35, 2.00) {процессы};
+      \foreach \r/\a/\b/\c/\d/\y in {0/-1/3/-2/2/1.50, 1/2/-1/1/3/0.85, 2/4/-2/-1/1/0.20} {
+        \node[lbl] at (0.50, \y) {\r};
+        \node[box] (L\r) at (1.85, \y) {};
+        \draw[black!70] (0.95, \y-0.19) rectangle (2.75, \y+0.19);
+        \draw[black!70] (1.40, \y-0.19) -- (1.40, \y+0.19);
+        \draw[black!70] (1.85, \y-0.19) -- (1.85, \y+0.19);
+        \draw[black!70] (2.30, \y-0.19) -- (2.30, \y+0.19);
+        \node[font=\scriptsize] at (1.175, \y) {\a};
+        \node[font=\scriptsize] at (1.625, \y) {\b};
+        \node[font=\scriptsize] at (2.075, \y) {\c};
+        \node[font=\scriptsize] at (2.525, \y) {\d};
+      }
+      \node[font=\scriptsize] at (1.85, -0.35) {а) до начала операции};
+
+      % После (справа)
+      \node[font=\scriptsize] at (6.55, 2.00) {процессы};
+      \node[lbl] at (6.70, 1.50) {0};
+      \node[box] (R0) at (8.05, 1.50) {};
+      \node[lbl] at (6.70, 0.85) {1};
+      \node[box] (R1) at (8.05, 0.85) {};
+      \node[lbl] at (6.70, 0.20) {root};
+      \node[box] (Rr) at (8.05, 0.20) {};
+
+      \draw[black!70] (7.15, 0.01) rectangle (8.95, 0.39);
+      \draw[black!70] (7.60, 0.01) -- (7.60, 0.39);
+      \draw[black!70] (8.05, 0.01) -- (8.05, 0.39);
+      \draw[black!70] (8.50, 0.01) -- (8.50, 0.39);
+      \node[font=\scriptsize] at (7.375, 0.20) {5};
+      \node[font=\scriptsize] at (7.825, 0.20) {0};
+      \node[font=\scriptsize] at (8.275, 0.20) {$-2$};
+      \node[font=\scriptsize] at (8.725, 0.20) {6};
+
+      \node[font=\scriptsize] at (8.05, -0.35) {б) после завершения операции};
+
+      % Стрелки к root
+      \draw[->, >=stealth] (L0.east) -- (5.65, 0.25);
+      \draw[->, >=stealth] (L1.east) -- (5.65, 0.21);
+      \draw[->, >=stealth] (L2.east) -- (5.65, 0.17);
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec07-mpi\_1.pdf}, стр.~46 (перерисована в TikZ). Поэлементная сумма даёт $[5, 0, -2, 6]$ (в отличие от \texttt{MPI\_Gather}, который склеил бы все 12 значений).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 47
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Замена ручного сбора на \texttt{MPI\_Reduce}}
+  {\small Было (ручной сбор циклом \texttt{MPI\_Recv} / \texttt{MPI\_Send}):}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.08\baselineskip, belowskip=0.12\baselineskip]
+    if (ProcRank == 0) {
+      TotalSum = ProcSum;
+      for (int i = 1; i < ProcNum; i++) {
+        MPI_Recv(&ProcSum, 1, MPI_DOUBLE, MPI_ANY_SOURCE, 0,
+                 MPI_COMM_WORLD, &Status);
+        TotalSum = TotalSum + ProcSum;
+      }
+    } else
+      MPI_Send(&ProcSum, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+\end{lstlisting}
+  {\small Стало (вызов \texttt{MPI\_Reduce} всеми процессами):}
+  \begin{lstlisting}[basicstyle=\ttfamily\scriptsize, aboveskip=0.08\baselineskip, belowskip=0.08\baselineskip]
+    MPI_Reduce(&ProcSum, &TotalSum, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+    if (ProcRank == 0)
+      printf("\nTotal Sum = %10.2f", TotalSum);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{MPI\_Reduce} вызывают \textbf{все} участники коммуникатора (не только процесс~0), а печать результата остаётся в ветви \texttt{ProcRank == 0}; далее следует \texttt{MPI\_Finalize()}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 48
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Синхронизация вычислений: функция \texttt{MPI\_Barrier}}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item \textit{Синхронизация} процессов, т.\,е. одновременное достижение процессами тех или иных точек процесса вычислений, обеспечивается при помощи функции MPI:
+      \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Barrier(MPI_Comm comm);
+\end{lstlisting}
+    \item Функция \texttt{MPI\_Barrier} определяет коллективную операцию, при использовании должна вызываться всеми процессами коммуникатора.
+    \item Продолжение вычислений любого процесса произойдёт только после выполнения функции \texttt{MPI\_Barrier} всеми процессами коммуникатора.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} ни один участник не покинет барьер до входа всех остальных, но точное одновременное продолжение не гарантируется; барьер не заменяет \texttt{MPI\_Wait} и не исправляет пропущенный обмен.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 49
+\begin{frame}{Пример: вычисление числа $\pi$}{Постановка и метод прямоугольников}
+  \begin{itemize}\setlength{\itemsep}{0.1em}
+    \item Значение числа $\pi$ может быть получено при помощи интеграла
+      \par\smallskip\centerline{$\displaystyle \pi = \int_{0}^{1} \frac{4}{1 + x^2}\,dx.$}\smallskip
+    \item Для численного интегрирования применим метод прямоугольников:
+  \end{itemize}
+  \begin{center}
+    \begin{tikzpicture}[xscale=4.2, yscale=0.48]
+      \draw[->] (-0.05, 0) -- (1.06, 0);
+      \draw[->] (0, -0.15) -- (0, 4.4);
+      \foreach \x in {0, 0.25, 0.5, 0.75, 1} {
+        \draw (\x, -0.12) -- (\x, 0.12);
+      }
+      \node[below, font=\scriptsize] at (0, -0.14) {0};
+      \node[below, font=\scriptsize] at (0.25, -0.14) {0,25};
+      \node[below, font=\scriptsize] at (0.5, -0.14) {0,5};
+      \node[below, font=\scriptsize] at (0.75, -0.14) {0,75};
+      \node[below, font=\scriptsize] at (1, -0.14) {1};
+      \foreach \y in {0, 1, 2, 3, 4} {
+        \draw (-0.015, \y) -- (0.015, \y);
+        \node[left, font=\scriptsize] at (-0.02, \y) {\y};
+      }
+      \foreach \i in {0,...,19} {
+        \pgfmathsetmacro{\xl}{\i * 0.05}
+        \pgfmathsetmacro{\xr}{(\i + 1) * 0.05}
+        \pgfmathsetmacro{\xm}{(\i + 0.5) * 0.05}
+        \pgfmathsetmacro{\h}{4.0 / (1.0 + \xm * \xm)}
+        \draw[fill=white, draw=black!80] (\xl, 0) rectangle (\xr, \h);
+      }
+      \draw[blue!70!black, thick, domain=0:1, samples=60] plot (\x, {4.0/(1.0+\x*\x)});
+    \end{tikzpicture}
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} при методе средних прямоугольников $x_i = (i + 1/2)/n$, $h = 1/n$, $\pi \approx \sum_{i=0}^{n-1} h \cdot f(x_i)$; все слагаемые независимы. На точность влияют как шаг $h$, так и округление.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 50
+\begin{frame}{Пример: вычисление числа $\pi$}{Циклическая схема распределения вычислений}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Распределим вычисления между $p$ процессорами (циклическая схема).
+    \item Получаемые на отдельных процессорах частные суммы должны быть просуммированы.
+  \end{itemize}}
+  \begin{center}
+    \begin{tikzpicture}[xscale=4.0, yscale=0.46]
+      \draw[->] (-0.05, 0) -- (1.06, 0);
+      \draw[->] (0, -0.15) -- (0, 4.4);
+      \foreach \x in {0, 0.25, 0.5, 0.75, 1} {
+        \draw (\x, -0.12) -- (\x, 0.12);
+      }
+      \node[below, font=\scriptsize] at (0, -0.14) {0};
+      \node[below, font=\scriptsize] at (0.25, -0.14) {0,25};
+      \node[below, font=\scriptsize] at (0.5, -0.14) {0,5};
+      \node[below, font=\scriptsize] at (0.75, -0.14) {0,75};
+      \node[below, font=\scriptsize] at (1, -0.14) {1};
+      \foreach \y in {0, 1, 2, 3, 4} {
+        \draw (-0.015, \y) -- (0.015, \y);
+        \node[left, font=\scriptsize] at (-0.02, \y) {\y};
+      }
+      \foreach \i in {0,...,19} {
+        \pgfmathsetmacro{\xl}{\i * 0.05}
+        \pgfmathsetmacro{\xr}{(\i + 1) * 0.05}
+        \pgfmathsetmacro{\xm}{(\i + 0.5) * 0.05}
+        \pgfmathsetmacro{\h}{4.0 / (1.0 + \xm * \xm)}
+        \pgfmathtruncatemacro{\proc}{mod(\i, 3)}
+        \ifnum\proc=0
+          \draw[fill=white, draw=black!80] (\xl, 0) rectangle (\xr, \h);
+        \else\ifnum\proc=1
+          \draw[fill=blue!70!black, draw=black!80] (\xl, 0) rectangle (\xr, \h);
+        \else
+          \draw[fill=cyan!40!white, draw=black!80] (\xl, 0) rectangle (\xr, \h);
+        \fi\fi
+      }
+      \draw[blue!70!black, thick, domain=0:1, samples=60] plot (\x, {4.0/(1.0+\x*\x)});
+
+      % Легенда справа
+      \draw[fill=white, draw=black!80] (1.22, 3.1) rectangle (1.29, 3.6);
+      \node[right, font=\scriptsize] at (1.31, 3.35) {--- Процессор~0};
+      \draw[fill=blue!70!black, draw=black!80] (1.22, 2.3) rectangle (1.29, 2.8);
+      \node[right, font=\scriptsize] at (1.31, 2.55) {--- Процессор~1};
+      \draw[fill=cyan!40!white, draw=black!80] (1.22, 1.5) rectangle (1.29, 2.0);
+      \node[right, font=\scriptsize] at (1.31, 1.75) {--- Процессор~2};
+    \end{tikzpicture}
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} ранг $r$ суммирует индексы $r, r+p, r+2p, \dots < n$ (корректно и при $n \bmod p \neq 0$; при $p > n$ лишние ранги дают $0$). Выделение массива под значения не требуется.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 51
+\begin{frame}[fragile]{Пример: вычисление числа $\pi$}{Код программы: инициализация и ввод}
+  \begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.2}{7.1}\selectfont, aboveskip=0pt, belowskip=2pt]
+#include "mpi.h"
+#include <math.h>
+#include <stdio.h>
+double f(double a) {
+  return (4.0 / (1.0 + a * a));
+}
+int main(int argc, char **argv) {
+  int ProcRank, ProcNum, done = 0, n = 0, i;
+  double PI25DT = 3.141592653589793238462643;
+  double mypi, pi, h, sum, x, t1, t2;
+  MPI_Init(&argc, &argv);
+  MPI_Comm_size(MPI_COMM_WORLD, &ProcNum);
+  MPI_Comm_rank(MPI_COMM_WORLD, &ProcRank);
+  while (!done) { // основной цикл вычислений
+    if (ProcRank == 0) {
+      printf("Enter the number of intervals: ");
+      scanf("%d", &n);
+      t1 = MPI_Wtime();
+    }
+\end{lstlisting}
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале ошибочно \texttt{char *argv} (нужно \texttt{char **argv}) и опущен \texttt{\#include <stdio.h>}. Для автотестов $n$ передают аргументом командной строки; \texttt{t1} запускается после ввода.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 52
+\begin{frame}[fragile]{Пример: вычисление числа $\pi$}{Код программы: локальные суммы и редукция (часть 1 из 2)}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, texcl=true, aboveskip=0.1\baselineskip, belowskip=0.1\baselineskip]
+    MPI_Bcast(&n, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    if (n > 0) { // вычисление локальных сумм
+      h = 1.0 / (double)n;
+      sum = 0.0;
+      for (i = ProcRank + 1; i <= n; i += ProcNum) {
+        x = h * ((double)i - 0.5);
+        sum += f(x);
+      }
+      mypi = h * sum;
+      // сложение локальных сумм (редукция)
+      MPI_Reduce(&mypi, &pi, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} цикл с~1 (\texttt{i = ProcRank + 1; i <= n}) и $(i - 0.5)$ эквивалентен $0$-индексации. При $n \le 0$ цикл завершается (\texttt{done = 1}); для времени распределённого ядра лучше собирать \texttt{MPI\_MAX} локальных длительностей.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 52
+\begin{frame}[fragile]{Пример: вычисление числа $\pi$}{Код программы: вывод результатов и завершение (часть 2 из 2)}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.1\baselineskip, belowskip=0.1\baselineskip]
+      if (ProcRank == 0) { // вывод результатов
+        t2 = MPI_Wtime();
+        printf("pi is approximately %.16f, Error is %.16f\n",
+               pi, fabs(pi - PI25DT));
+        printf("wall clock time = %f\n", t2 - t1);
+      }
+    } else done = 1;
+  }
+  MPI_Finalize();
+  return 0;
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале (стр.~52) код размещён одним блоком, здесь разбит на два слайда для читаемости; кроме того, в оригинале опущен \texttt{return 0;} и сделан перенос внутри строкового литерала \texttt{printf}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 53
+\begin{frame}{Заключение}
+  \begin{itemize}
+    \item В первой презентации раздела рассмотрены понятия и определения, являющиеся основополагающими для стандарта MPI (параллельная программа, операция передачи сообщения, тип данных, коммуникатор, виртуальная топология).
+    \medskip
+    \item Дано быстрое и простое введение в разработку параллельных программ с использованием MPI.
+    \medskip
+    \item Приведён пример параллельной программы с использованием MPI.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} базового набора (\texttt{MPI\_Init}, \texttt{MPI\_Finalize}, \texttt{MPI\_Comm\_rank}/\texttt{size}, \texttt{MPI\_Bcast}, \texttt{MPI\_Reduce} и \texttt{MPI\_Send}/\texttt{MPI\_Recv} для понимания парных обменов) достаточно для первой расчётной программы; важно контролировать владение массивами и единый порядок коллективов.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 54
+\begin{frame}{Вопросы для обсуждения}
+  \begin{itemize}
+    \item Сложность параллельных программ, разработанных с использованием MPI.
+    \medskip
+    \item Проблема отладки параллельных программ.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} отладку начинают с минимального входа и 1--4 процессов, проверяя размеры буферов, теги, парность обменов и единый порядок коллективных вызовов; логи ведут короткими сообщениями с рангом и фазой, а при зависании ищут точку ожидания вместо вставки случайных барьеров.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 55
+\begin{frame}{Темы заданий для самостоятельной работы}
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Разработайте программу для нахождения минимального (максимального) значения среди элементов вектора.
+    \item Разработайте программу для вычисления скалярного произведения двух векторов.
+    \item Разработайте программу, в которой два процесса многократно обмениваются сообщениями длиной~$n$ байт. Выполните эксперименты и оцените зависимость времени выполнения операции передачи данных от длины сообщения. Сравните с теоретическими оценками, построенными по модели Хокни.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале пропущено слово («операции данных» $\to$ «операции передачи данных»). Поиск экстремума и скалярное произведение строятся по общей схеме локального расчёта с \texttt{MPI\_Reduce} (стоит проверять и случай $p > n$); задания практикума курса дополнены контрольными размерами и форматом сдачи.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 56
+\begin{frame}{Ссылки}
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Информационный ресурс Интернет с описанием стандарта MPI: \url{http://www.mpiforum.org}
+    \item Одна из наиболее распространённых реализаций MPI, библиотека MPICH, представлена на \url{http://www-unix.mcs.anl.gov/mpi/mpich}
+    \item Библиотека MPICH2 с реализацией стандарта MPI-2 содержится на \url{http://www-unix.mcs.anl.gov/mpi/mpich2}
+    \item Русскоязычные материалы о MPI имеются на сайте \url{http://www.parallel.ru}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} исторические ссылки 2005~г. устарели (а в первом адресе оригинала пропущен дефис в \texttt{mpi-forum.org}). Актуальные ресурсы: \url{https://www.mpi-forum.org/docs/} и \url{https://www.mpich.org/}. Для сборки программ используйте обёртку \texttt{mpicc}, согласующую заголовки и библиотеки.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 57
+\begin{frame}{Литература}{часть 1 из 2}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item \textbf{Воеводин} В.\,В., Воеводин Вл.\,В. (2002). Параллельные вычисления.~--- СПб.: БХВ-Петербург.
+    \item \textbf{Корнеев} В.\,В. (2003). Параллельное программирование в MPI.~--- Москва--Ижевск: Институт компьютерных исследований.
+    \item \textbf{Немнюгин} С., Стесик О. (2002). Параллельное программирование для многопроцессорных вычислительных систем.~--- СПб.: БХВ-Петербург.
+    \item \textbf{Gropp}, W., Lusk, E., Skjellum, A. (1994). \textit{Using MPI. Portable Parallel Programming with the Message-Passing Interface}.~--- MIT Press.
+    \item \textbf{Gropp}, W., Lusk, E., Skjellum, A. (1999a). \textit{Using MPI~--- 2nd Edition: Portable Parallel Programming with the Message Passing Interface} (Scientific and Engineering Computation).~--- MIT Press.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} исправлена опечатка оригинала в фамилии автора (\textit{Group} $\to$ \textit{Gropp}) и нормализована пунктуация. Книги хорошо объясняют базовые идеи, но актуальные детали и ограничения следует уточнять по стандарту MPI.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 58
+\begin{frame}{Литература}{часть 2 из 2}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item \textbf{Gropp}, W., Lusk, E., Thakur, R. (1999b). \textit{Using MPI-2: Advanced Features of the Message Passing Interface} (Scientific and Engineering Computation).~--- MIT Press.
+    \item \textbf{Pacheco}, P. (1996). \textit{Parallel Programming with MPI}.~--- Morgan Kaufmann.
+    \item \textbf{Quinn}, M.\,J. (2004). \textit{Parallel Programming in C with MPI and OpenMP}.~--- New York, NY: McGraw-Hill.
+    \item \textbf{Snir}, M., Otto, S., Huss-Lederman, S., Walker, D., Dongarra, J. (1996). \textit{MPI: The Complete Reference}.~--- MIT Press, Boston, 1996.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в первом пункте исправлена опечатка оригинала (\textit{Group} $\to$ \textit{Gropp}). Расширенные возможности (начиная с MPI-2, например \texttt{MPI-IO}) полезны после освоения базовых обменов; в отчёте указывают фактически использованные операции.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 59
+\begin{frame}{Авторский коллектив}
+  \begingroup\small
+  \setlength{\parskip}{0.16em}
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гергель В.\,П.}, профессор, д.\,т.\,н., руководитель\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гришагин В.\,А.}, доцент, к.\,ф.-м.\,н.\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Абросимова О.\,Н.}, ассистент (раздел~10)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Лабутин Д.\,Ю.}, ассистент (система ПараЛаб)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Курылев А.\,Л.}, ассистент (лабораторные работы~4, 5)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Сысоев А.\,В.}, ассистент (раздел~1)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гергель А.\,В.}, аспирант (раздел~12, лабораторная работа~6)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Лабутина А.\,А.}, аспирант (разделы~7, 8, 9, лабораторные работы~1, 2, 3, система ПараЛаб)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Сенин А.\,В.}, аспирант (раздел~11, лабораторные работы по Microsoft Compute Cluster)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Ливерко С.\,В.} (система ПараЛаб)\par
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} сохраняются сведения об исходном авторском коллективе ННГУ (2005~г.). Практикум данного курса размещён отдельно в каталоге \texttt{06\_Практикум/}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 60
+\begin{frame}{О проекте}{Цели и назначение образовательного комплекса (часть 1 из 2)}
+  Целью проекта является создание образовательного комплекса «Многопроцессорные вычислительные системы и параллельное программирование», обеспечивающего рассмотрение вопросов параллельных вычислений, предусматриваемых рекомендациями Computing Curricula~2001 международных организаций IEEE-CS и ACM. Данный образовательный комплекс может быть использован для обучения на начальном этапе подготовки специалистов в области информатики, вычислительной техники и информационных технологий.
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~60; сведения о составе комплекса, месте выполнения и поддержке вынесены на следующий слайд.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec07-mpi_1.pdf
+% source-page: 60
+\begin{frame}{О проекте}{Состав комплекса и место разработки (часть 2 из 2)}
+  {\fontsize{9.2}{11.0}\selectfont\setlength{\parskip}{0.38em}
+  Образовательный комплекс включает \textbf{учебный курс «Введение в методы параллельного программирования»} и \textbf{лабораторный практикум «Методы и технологии разработки параллельных программ»}, что позволяет органично сочетать фундаментальное образование в области программирования и практическое обучение методам разработки масштабного программного обеспечения для решения сложных вычислительно-трудоёмких задач на высокопроизводительных вычислительных системах.\par
+
+  Проект выполнялся в Нижегородском государственном университете им.~Н.\,И.~Лобачевского на кафедре математического обеспечения ЭВМ факультета вычислительной математики и кибернетики (\url{http://www.software.unn.ac.ru}). Выполнение проекта осуществлялось при поддержке компании Microsoft.\par}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} справка о комплексе ННГУ (2005~г.; логотип Microsoft со стр.~60 опущен). Не все разделы входят в данный курс; в следующей лекции (\texttt{07-mpi-types})~--- режимы парных обменов и типы данных MPI.}
+\end{frame}
+
+\end{document}
