@@ -1,0 +1,1717 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{../common/fonts.tex}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.arrows,fit}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\lstset{
+  language=C,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{orange!65!black},
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!3},
+  aboveskip=0.35\baselineskip,
+  belowskip=0.35\baselineskip,
+  breaklines=true,
+  literate=
+    {-}{{-}}1 {_}{{\_}}1 {<}{{<}}1 {>}{{>}}1
+    {а}{{а}}1 {б}{{б}}1 {в}{{в}}1 {г}{{г}}1 {д}{{д}}1 {е}{{е}}1 {ё}{{ё}}1 {ж}{{ж}}1
+    {з}{{з}}1 {и}{{и}}1 {й}{{й}}1 {к}{{к}}1 {л}{{л}}1 {м}{{м}}1 {н}{{н}}1 {о}{{о}}1
+    {п}{{п}}1 {р}{{р}}1 {с}{{с}}1 {т}{{т}}1 {у}{{у}}1 {ф}{{ф}}1 {х}{{х}}1 {ц}{{ц}}1
+    {ч}{{ч}}1 {ш}{{ш}}1 {щ}{{щ}}1 {ъ}{{ъ}}1 {ы}{{ы}}1 {ь}{{ь}}1 {э}{{э}}1 {ю}{{ю}}1 {я}{{я}}1
+    {А}{{А}}1 {Б}{{Б}}1 {В}{{В}}1 {Г}{{Г}}1 {Д}{{Д}}1 {Е}{{Е}}1 {Ё}{{Ё}}1 {Ж}{{Ж}}1
+    {З}{{З}}1 {И}{{И}}1 {Й}{{Й}}1 {К}{{К}}1 {Л}{{Л}}1 {М}{{М}}1 {Н}{{Н}}1 {О}{{О}}1
+    {П}{{П}}1 {Р}{{Р}}1 {С}{{С}}1 {Т}{{Т}}1 {У}{{У}}1 {Ф}{{Ф}}1 {Х}{{Х}}1 {Ц}{{Ц}}1
+    {Ч}{{Ч}}1 {Ш}{{Ш}}1 {Щ}{{Щ}}1 {Ъ}{{Ъ}}1 {Ы}{{Ы}}1 {Ь}{{Ь}}1 {Э}{{Э}}1 {Ю}{{Ю}}1 {Я}{{Я}}1
+    {–}{{--}}1 {—}{{---}}1 {«}{{«}}1 {»}{{»}}1
+}
+
+\newcommand{\mpicallout}[2]{%
+  \par\vspace{0.2\baselineskip}\noindent
+  \fcolorbox{black!20}{black!3}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+      \footnotesize\texttt{#1}~--- #2%
+    }%
+  }\par\vspace{0.2\baselineskip}
+}
+
+\title{Параллельное программирование на основе MPI}
+\subtitle{Раздел~4\_2. Образовательный комплекс «Введение в методы параллельного программирования»}
+\author{Исходный курс: Владимир Корхов (СПбГУ) \\ Перенос в LaTeX: Саша Р}
+\institute{Оригинальные слайды: В.\,П.~Гергель, ФВМК ННГУ им.~Н.\,И.~Лобачевского (2005)}
+\date{}
+
+\begin{document}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 2
+\begin{frame}{Содержание}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}\setlength{\parskip}{0pt}
+    \item Операции передачи данных между двумя процессорами
+      \begin{itemize}\setlength{\itemsep}{0.04em}\setlength{\topsep}{0.05em}\setlength{\parskip}{0pt}
+        \item Режимы передачи данных
+        \item Организация неблокирующих обменов данными между процессорами
+        \item Одновременное выполнение передачи и приёма
+      \end{itemize}
+    \item Коллективные операции передачи данных
+      \begin{itemize}\setlength{\itemsep}{0.04em}\setlength{\topsep}{0.05em}\setlength{\parskip}{0pt}
+        \item Обобщённая передача данных от всех процессов одному процессу
+        \item Обобщённая передача данных от одного процесса всем процессам
+        \item Общая передача данных от всех процессов всем процессам
+        \item Дополнительные операции редукции данных
+      \end{itemize}
+    \item Производные типы данных в MPI
+      \begin{itemize}\setlength{\itemsep}{0.04em}\setlength{\topsep}{0.05em}\setlength{\parskip}{0pt}
+        \item Способы конструирования производных типов данных
+      \end{itemize}
+    \item Заключение
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} режим задаёт условия завершения, неблокирующий интерфейс~--- разделение старта и ожидания, коллективы~--- общую схему, типы~--- память.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 3
+\begin{frame}{Операции передачи данных между двумя процессорами}{Режимы передачи данных}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item Стандартный (\textit{Standard}):
+      \begin{itemize}\setlength{\itemsep}{0.15em}
+        \item обеспечивается функцией \texttt{MPI\_Send};
+        \item на время выполнения функции процесс-отправитель сообщения блокируется;
+        \item после завершения функции буфер может быть использован повторно;
+        \item состояние отправленного сообщения может быть различным~--- сообщение может располагаться в процессе-отправителе, может находиться в процессе передачи, может храниться в процессе-получателе или же может быть принято процессом-получателем при помощи функции \texttt{MPI\_Recv}.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда опечатка \textit{Standart} вместо \textit{Standard}. Возврат \texttt{MPI\_Send} разрешает повторно использовать отправляющий буфер, но не гарантирует завершение \texttt{MPI\_Recv}: малые сообщения могут попасть во внутренний буфер, а большие~--- требовать готовности приёма.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 4
+\begin{frame}{Операции передачи данных между двумя процессорами}{Режимы передачи данных}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.18em}
+    \item \textit{Синхронный (Synchronous) режим}
+      \begin{itemize}\setlength{\itemsep}{0.06em}
+        \item завершение функции отправки сообщения происходит только при получении от процесса-получателя подтверждения о начале приёма отправленного сообщения:
+      \end{itemize}
+      \mpicallout{MPI\_Ssend}{функция отправки сообщения в синхронном режиме}
+    \item \textit{Режим передачи по готовности (Ready)}
+      \begin{itemize}\setlength{\itemsep}{0.06em}
+        \item может быть использован только если операция приёма сообщения уже инициирована. Буфер сообщения после завершения функции отправки сообщения может быть повторно использован.
+      \end{itemize}
+      \mpicallout{MPI\_Rsend}{функция отправки сообщения в режиме по готовности}
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{MPI\_Ssend} завершается после начала приёма и выполнения условий передачи, а не после обработки данных. \texttt{MPI\_Rsend} допустим лишь при уже начатом приёме; иначе~--- ошибка.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 5
+\begin{frame}{Операции передачи данных между двумя процессорами}{Режимы передачи данных (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.18em}
+    \item \textit{Буферизованный (Buffered) режим}
+      \begin{itemize}\setlength{\itemsep}{0.12em}
+        \item используются дополнительные системные буферы для копирования в них отправляемых сообщений; функция отправки сообщения завершается сразу же после копирования сообщения в буфер:
+      \end{itemize}
+      \mpicallout{MPI\_Bsend}{функция отправки сообщения в буферизованном режиме}
+    \item Выделенный пользовательский буфер конечен: его размер должен учитывать объём одновременно ожидающих сообщений и служебный запас \texttt{MPI\_BSEND\_OVERHEAD}.
+    \item При нехватке места в подключённом буфере поведение зависит от обработки ошибок (ошибка или сбой отправки).
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~5; функции подключения и отключения буфера (\texttt{MPI\_Buffer\_attach} и \texttt{MPI\_Buffer\_detach}) вынесены на следующий слайд.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 5
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Режимы передачи данных (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Для использования буферизованного режима передачи должен быть создан и передан MPI буфер памяти:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Buffer_attach(void *buf, int size);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    buf & буфер памяти для буферизации сообщений; \\
+    size & размер буфера.
+  \end{tabularx}
+  \endgroup
+
+  \smallskip
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item После завершения работы с буфером он должен быть отключён от MPI при помощи функции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Buffer_detach(void *buf, int *size);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале исправлено «должны быть создан» $\to$ «должен быть создан» и «отключен» $\to$ «отключён». В~C в \texttt{MPI\_Buffer\_detach} передают \texttt{\&buf}; для \texttt{MPI\_Isend} и \texttt{MPI\_Sendrecv} \texttt{attach}/\texttt{detach} не нужны.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 6
+\begin{frame}{Операции передачи данных между двумя процессорами}{Режимы передачи данных}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item Режим передачи \textit{по готовности} формально является наиболее быстрым, но используется достаточно редко, т.\,к. обычно сложно гарантировать готовность операции приёма;
+    \item \textit{Стандартный} и \textit{буферизованный} режимы также выполняются достаточно быстро, но могут приводить к большим расходам ресурсов (памяти), могут быть рекомендованы для передачи коротких сообщений;
+    \item \textit{Синхронный} режим является наиболее медленным, т.\,к. требует подтверждения приёма. В то же время этот режим наиболее надёжен~--- можно рекомендовать его для передачи длинных сообщений.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} оценки «\textit{ready} самый быстрый, \textit{synchronous} самый медленный» не гарантируются стандартом MPI: скорость зависит от реализации и нагрузки; \texttt{MPI\_Ssend} выявляет зависимость от буферизации. Исправлено: «В тоже время, ... надежен» $\to$ «В то же время ... надёжен».}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 7
+\begin{frame}{Операции передачи данных между двумя процессорами}{Организация неблокирующих обменов данными между процессорами}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textit{Блокирующие функции} приостанавливают выполнение процессов до момента завершения работы вызванных функций;
+    \item \textit{Неблокирующие функции} обмена данными выполняются без блокировки процессов для совмещения процессов передачи сообщений и вычислений:
+      \begin{itemize}\setlength{\itemsep}{0.18em}
+        \item более сложны для использования,
+        \item могут в значительной степени уменьшить потери эффективности параллельных вычислений из-за медленных коммуникационных операций.
+      \end{itemize}
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} неблокирующий вызов лишь инициирует обмен и возвращает управление, не гарантируя аппаратного перекрытия сети и CPU (прогресс зависит от реализации). Буфер обмена ограничен в использовании на всём интервале от инициации до завершения операции. В оригинале согласовано число («Более сложен / Может» $\to$ «более сложны / могут»).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 8
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Организация неблокирующих обменов данными между процессорами}
+  {\small Наименование неблокирующих аналогов образуется из названий соответствующих функций путём добавления префикса \textbf{I} (\textit{Immediate}).}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.22\baselineskip, belowskip=0.15\baselineskip]
+int MPI_Isend(void *buf, int count, MPI_Datatype type, int dest,
+              int tag, MPI_Comm comm, MPI_Request *request);
+int MPI_Issend(void *buf, int count, MPI_Datatype type, int dest,
+               int tag, MPI_Comm comm, MPI_Request *request);
+int MPI_Ibsend(void *buf, int count, MPI_Datatype type, int dest,
+               int tag, MPI_Comm comm, MPI_Request *request);
+int MPI_Irsend(void *buf, int count, MPI_Datatype type, int dest,
+               int tag, MPI_Comm comm, MPI_Request *request);
+int MPI_Irecv(void *buf, int count, MPI_Datatype type,
+              int source, int tag, MPI_Comm comm, MPI_Request *request);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} каждый вызов выдаёт дескриптор \texttt{MPI\_Request}. До завершения соответствующей операции нельзя изменять отправляющий буфер, использовать приёмный буфер и перезаписывать активный \texttt{request}. Обычно сначала публикуют \texttt{MPI\_Irecv}, затем \texttt{MPI\_Isend}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 9
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Организация неблокирующих обменов данными между процессорами}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Проверка состояния выполняемой неблокирующей операции передачи данных выполняется при помощи функции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.14\baselineskip]
+int MPI_Test(MPI_Request *request, int *flag, MPI_Status *status);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    request & дескриптор операции, определённый при вызове неблокирующей функции; \\
+    flag & результат проверки (\texttt{true}, т.\,е. ненулевое значение, если операция завершена); \\
+    status & результат выполнения операции обмена (только для завершённой операции).
+  \end{tabularx}
+  \endgroup
+
+  \smallskip
+  {\small Операция проверки является неблокирующей.}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале слайда опечатка регистра \texttt{MPI\_status} вместо \texttt{MPI\_Status} и пропущена закрывающая скобка в описании \texttt{status}. Поле \texttt{status} относится лишь к завершённому обмену (\texttt{*flag != 0}); частое пустое опрашивание расходует CPU.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 10
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Организация неблокирующих обменов данными между процессорами}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Возможная схема вычислений и выполнения неблокирующей операции обмена:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.18\baselineskip]
+MPI_Isend(buf, count, type, dest, tag, comm, &request);
+...
+do {
+  ...
+  MPI_Test(&request, &flag, &status);
+} while (!flag);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Блокирующая операция ожидания завершения операции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Wait(MPI_Request *request, MPI_Status *status);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале опечатка регистра \texttt{MPI\_status} вместо \texttt{MPI\_Status}. Код между \texttt{MPI\_Isend} и \texttt{MPI\_Wait} не должен обращаться к передаваемому или принимаемому буферу; полезная схема~--- обмен границ, расчёт внутренних ячеек, ожидание завершения и расчёт границ.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 11
+\begin{frame}{Операции передачи данных между двумя процессорами}{Организация неблокирующих обменов данными между процессорами}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Дополнительные функции проверки и ожидания неблокирующих операций обмена:
+  \end{itemize}}
+
+  \vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textnormal{\textbf{Функция}} & \textbf{Назначение} \\
+    \midrule
+    MPI\_Testall & проверка завершения всех перечисленных операций обмена; \\
+    MPI\_Waitall & ожидание завершения всех операций обмена; \\
+    MPI\_Testany & проверка завершения хотя бы одной из перечисленных операций обмена; \\
+    MPI\_Waitany & ожидание завершения любой из перечисленных операций обмена; \\
+    MPI\_Testsome & проверка завершения каждой из перечисленных операций обмена; \\
+    MPI\_Waitsome & ожидание завершения хотя бы одной из перечисленных операций обмена и оценка состояния по всем операциям. \\
+    \bottomrule
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} исправлено «Дополнительных функций» $\to$ «Дополнительные функции». После завершения непостоянный запрос сбрасывается в \texttt{MPI\_REQUEST\_NULL}; \texttt{Testsome}/\texttt{Waitsome} возвращают все завершившиеся операции.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 12
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Одновременное выполнение передачи и приёма (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Функция, позволяющая эффективно одновременно выполнить передачу и приём данных:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Sendrecv(
+  void *sbuf, int scount, MPI_Datatype stype, int dest, int stag,
+  void *rbuf, int rcount, MPI_Datatype rtype, int source, int rtag,
+  MPI_Comm comm, MPI_Status *status);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.05}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    sbuf, scount, stype, dest, stag & параметры передаваемого сообщения; \\
+    rbuf, rcount, rtype, source, rtag & параметры принимаемого сообщения; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных; \\
+    status & структура данных с информацией о результате выполнения операции.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~12 (\texttt{MPI\_Sendrecv\_replace} вынесен на следующий слайд). Буферы \texttt{sbuf} и \texttt{rbuf} не должны пересекаться; для отсутствующего соседа используют \texttt{MPI\_PROC\_NULL}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 12
+\begin{frame}[fragile]{Операции передачи данных между двумя процессорами}{Одновременное выполнение передачи и приёма (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item В случае, когда сообщения имеют одинаковый тип, имеется возможность использования единого буфера:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.15\baselineskip, belowskip=0.22\baselineskip]
+int MPI_Sendrecv_replace(void *buf, int count, MPI_Datatype type,
+  int dest, int stag, int source, int rtag, MPI_Comm comm,
+  MPI_Status *status);
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Обе операции согласованно организуют обмен (например, в кольце или с соседями по сетке) и предотвращают взаимную блокировку схемы «оба сначала \texttt{MPI\_Send}, затем \texttt{MPI\_Recv}».
+    \item Корректное задание адресатов (\texttt{dest}, \texttt{source}) и тегов (\texttt{stag}, \texttt{rtag}) остаётся обязательным.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в \texttt{MPI\_Sendrecv\_replace} входящие данные перезаписывают отправляемый буфер \texttt{buf} после отправки; альтернативный неблокирующий шаблон~--- пара \texttt{MPI\_Irecv}/\texttt{MPI\_Isend} с \texttt{MPI\_Waitall}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 13
+\begin{frame}{Коллективные операции передачи данных}
+  \vfill
+  \begin{center}
+    \large
+    Под \textit{коллективными операциями} в MPI понимаются операции передачи данных, в которых принимают участие все процессы используемого коммуникатора.
+  \end{center}
+  \vfill
+
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале пропущено слово («операции данных» $\to$ «операции передачи данных»). Участвуют все процессы выбранного коммуникатора (не обязательно \texttt{MPI\_COMM\_WORLD}) в согласованном порядке; коллективный вызов сам по себе не гарантирует полного барьера во всех случаях.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 14
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Обобщённая передача данных от одного процесса всем процессам}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item \textit{Распределение данных}~--- ведущий процесс (\textit{root}) передаёт процессам различающиеся данные:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Scatter(void *sbuf, int scount, MPI_Datatype stype,
+                void *rbuf, int rcount, MPI_Datatype rtype,
+                int root, MPI_Comm comm);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    sbuf, scount, stype & параметры передаваемого сообщения (\texttt{scount} определяет количество элементов, передаваемых на каждый процесс); \\
+    rbuf, rcount, rtype & параметры сообщения, принимаемого в процессах; \\
+    root & ранг процесса, выполняющего рассылку данных; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{scount}~--- размер блока \textbf{на одного получателя}, а не общий размер массива на корне (при $p=4$ и \texttt{scount}=3 в \texttt{sbuf} на \texttt{root} должно быть 12 элементов). Процесс \texttt{root} также участвует в вызове и получает свой блок.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 15
+\begin{frame}{Коллективные операции передачи данных}{Обобщённая передача данных от одного процесса всем процессам}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.06em}
+    \item Вызов \texttt{MPI\_Scatter} при выполнении рассылки данных должен быть обеспечен в каждом процессе коммуникатора.
+    \item \texttt{MPI\_Scatter} передаёт всем процессам сообщения одинакового размера. Если размеры сообщений для процессов могут быть разными, следует использовать функцию \texttt{MPI\_Scatterv}.
+  \end{itemize}}
+
+  \vspace{2pt}
+  \begin{center}
+    \resizebox{0.78\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=2.95cm, minimum height=0.44cm, inner sep=0pt},
+      pill/.style={draw=black!80, rounded corners=2.5pt, fill=white, font=\tiny, minimum height=0.28cm, inner sep=1.5pt},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % Левая колонка (до начала операции)
+      \node[box] (L0) at (1.80, 1.92) {};
+      \node[box] (L1) at (1.80, 1.38) {};
+      \node[box] (Lr) at (1.80, 0.72) {};
+      \node[box] (Lp) at (1.80, 0.06) {};
+
+      \node[lbl] at (0.22, 1.92) {0};
+      \node[lbl] at (0.22, 1.38) {1};
+      \node[dots] at (0.04, 1.05) {\dots};
+      \node[lbl] at (0.22, 0.72) {root};
+      \node[dots] at (0.04, 0.39) {\dots};
+      \node[lbl] at (0.22, 0.06) {$p-1$};
+
+      \draw[black!70] (0.76, 0.50) -- (0.76, 0.94);
+      \draw[black!70] (1.20, 0.50) -- (1.20, 0.94);
+      \draw[black!70] (1.64, 0.50) -- (1.64, 0.94);
+      \draw[black!70] (2.18, 0.50) -- (2.18, 0.94);
+      \node[pill, minimum width=0.30cm] at (0.54, 0.72) {0};
+      \node[pill, minimum width=0.30cm] at (0.98, 0.72) {1};
+      \node[pill, minimum width=0.30cm] at (1.42, 0.72) {2};
+      \node[dots] at (1.91, 0.72) {\dots};
+      \node[pill, minimum width=0.78cm] at (2.73, 0.72) {$p-1$};
+
+      \node[font=\scriptsize] at (1.80, -0.36) {а) до начала операции};
+
+      % Правая колонка (после завершения операции)
+      \node[box] (R0) at (8.20, 1.92) {};
+      \node[box] (R1) at (8.20, 1.38) {};
+      \node[box] (Rr) at (8.20, 0.72) {};
+      \node[box] (Rp) at (8.20, 0.06) {};
+
+      \node[lbl] at (6.62, 1.92) {0};
+      \node[lbl] at (6.62, 1.38) {1};
+      \node[dots] at (6.44, 1.05) {\dots};
+      \node[lbl] at (6.62, 0.72) {root};
+      \node[dots] at (6.44, 0.39) {\dots};
+      \node[lbl] at (6.62, 0.06) {$p-1$};
+
+      \node[pill, minimum width=0.32cm] at (7.22, 1.92) {0};
+      \node[pill, minimum width=0.32cm] at (7.22, 1.38) {1};
+      \node[pill, minimum width=0.60cm] at (7.36, 0.72) {root};
+      \node[pill, minimum width=0.78cm] at (7.45, 0.06) {$p-1$};
+
+      \node[font=\scriptsize] at (8.20, -0.36) {б) после завершения операции};
+
+      % Стрелки рассылки
+      \fill (Lr.east) circle (1.3pt);
+      \draw[->, >=stealth] (Lr.east) -- (5.40, 1.92);
+      \draw[->, >=stealth] (Lr.east) -- (5.40, 1.38);
+      \draw[->, >=stealth] (Lr.east) -- (5.40, 0.72);
+      \draw[->, >=stealth] (Lr.east) -- (5.40, 0.06);
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec08-mpi\_2.pdf}, стр.~15 (перерисована в TikZ). В \texttt{MPI\_Scatterv} смещения \texttt{displs} измеряются в единицах \textit{extent} типа, а сумма \texttt{counts} при разбиении массива длины $n$ равна $n$ без пересечений.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 16
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Обобщённая передача данных от всех процессов одному процессу}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Передача данных от всех процессоров одному процессу (\textit{сбор данных}) является обратной к операции распределения данных.
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Gather(void *sbuf, int scount, MPI_Datatype stype,
+               void *rbuf, int rcount, MPI_Datatype rtype,
+               int root, MPI_Comm comm);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.04}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    sbuf, scount, stype & параметры передаваемого сообщения; \\
+    rbuf, rcount, rtype & параметры принимаемого сообщения; \\
+    root & ранг процесса, выполняющего сбор данных; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{MPI\_Gather} собирает блоки в порядке рангов без вычисления агрегата. Параметр \texttt{rcount}~--- количество элементов, принимаемых от \textbf{каждого} участника (буфер \texttt{rbuf} на \texttt{root} должен вмещать все $p$ блоков); для суммы/максимума обычно лучше \texttt{MPI\_Reduce}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 17
+\begin{frame}{Коллективные операции передачи данных}{Обобщённая передача данных от всех процессов одному процессу}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item \texttt{MPI\_Gather} определяет коллективную операцию, и её вызов при выполнении сбора данных должен быть обеспечен в каждом процессе коммуникатора.
+  \end{itemize}}
+
+  \smallskip
+  \begin{center}
+    \resizebox{0.82\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=2.95cm, minimum height=0.44cm, inner sep=0pt},
+      pill/.style={draw=black!80, rounded corners=2.5pt, fill=white, font=\tiny, minimum height=0.28cm, inner sep=1.5pt},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % Левая колонка (после завершения операции)
+      \node[box] (L0) at (1.80, 1.92) {};
+      \node[box] (L1) at (1.80, 1.38) {};
+      \node[box] (Lr) at (1.80, 0.72) {};
+      \node[box] (Lp) at (1.80, 0.06) {};
+
+      \node[lbl] at (0.22, 1.92) {0};
+      \node[lbl] at (0.22, 1.38) {1};
+      \node[dots] at (0.04, 1.05) {\dots};
+      \node[lbl] at (0.22, 0.72) {root};
+      \node[dots] at (0.04, 0.39) {\dots};
+      \node[lbl] at (0.22, 0.06) {$p-1$};
+
+      \draw[black!70] (0.76, 0.50) -- (0.76, 0.94);
+      \draw[black!70] (1.20, 0.50) -- (1.20, 0.94);
+      \draw[black!70] (1.64, 0.50) -- (1.64, 0.94);
+      \draw[black!70] (2.18, 0.50) -- (2.18, 0.94);
+      \node[pill, minimum width=0.30cm] at (0.54, 0.72) {0};
+      \node[pill, minimum width=0.30cm] at (0.98, 0.72) {1};
+      \node[pill, minimum width=0.30cm] at (1.42, 0.72) {2};
+      \node[dots] at (1.91, 0.72) {\dots};
+      \node[pill, minimum width=0.78cm] at (2.73, 0.72) {$p-1$};
+
+      \node[font=\scriptsize] at (1.80, -0.36) {а) после завершения операции};
+
+      % Правая колонка (до начала операции)
+      \node[box] (R0) at (8.20, 1.92) {};
+      \node[box] (R1) at (8.20, 1.38) {};
+      \node[box] (Rr) at (8.20, 0.72) {};
+      \node[box] (Rp) at (8.20, 0.06) {};
+
+      \node[lbl] at (6.62, 1.92) {0};
+      \node[lbl] at (6.62, 1.38) {1};
+      \node[dots] at (6.44, 1.05) {\dots};
+      \node[lbl] at (6.62, 0.72) {root};
+      \node[dots] at (6.44, 0.39) {\dots};
+      \node[lbl] at (6.62, 0.06) {$p-1$};
+
+      \node[pill, minimum width=0.32cm] at (7.22, 1.92) {0};
+      \node[pill, minimum width=0.32cm] at (7.22, 1.38) {1};
+      \node[pill, minimum width=0.60cm] at (7.36, 0.72) {root};
+      \node[pill, minimum width=0.78cm] at (7.45, 0.06) {$p-1$};
+
+      \node[font=\scriptsize] at (8.20, -0.36) {б) до начала операции};
+
+      % Стрелки сбора (от б к а, как на исходном слайде)
+      \foreach \y in {1.92, 1.38, 0.72, 0.06} {
+        \fill (5.40, \y) circle (1.3pt);
+        \draw[->, >=stealth] (5.40, \y) -- (Lr.east);
+      }
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec08-mpi\_2.pdf}, стр.~17 (перерисована в TikZ). Порядок поступления по сети не меняет размещения в буфере \texttt{root} строго по возрастанию рангов (в отличие от ручного приёма с \texttt{MPI\_ANY\_SOURCE}); для неравных вкладов используют \texttt{MPI\_Gatherv}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 18
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Обобщённая передача данных от всех процессов одному процессу}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item \texttt{MPI\_Gather} собирает данные на одном процессе. Для получения всех собираемых данных на каждом процессе нужно использовать \textit{функцию сбора и рассылки}:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Allgather(void *sbuf, int scount, MPI_Datatype stype,
+    void *rbuf, int rcount, MPI_Datatype rtype, MPI_Comm comm);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item В случае, когда размеры передаваемых процессами сообщений могут быть различны, для передачи данных необходимо использовать функции \texttt{MPI\_Gatherv} и \texttt{MPI\_Allgatherv}.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} после \texttt{MPI\_Allgather} полный собранный массив находится у каждого участника (например, в простой схеме задачи $N$ тел), поэтому память на каждом процессе растёт с общим объёмом данных. \texttt{MPI\_Allgatherv} поддерживает разные длины блоков, но не уменьшает объём хранения.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 19
+\begin{frame}{Коллективные операции передачи данных}{Общая передача данных от всех процессов всем процессам}
+  \begin{center}
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=5.50cm, minimum height=0.46cm, inner sep=0pt},
+      cell/.style={font=\scriptsize, inner sep=1pt},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % Левая колонка (до начала операции): [0.10 .. 5.60], ширина 5.50 = 1.50 + 1.50 + 0.48 + 2.02
+      \node[box] (L0) at (2.85, 1.98) {};
+      \node[box] (L1) at (2.85, 1.42) {};
+      \node[box] (Li) at (2.85, 0.74) {};
+      \node[box] (Lp) at (2.85, 0.06) {};
+
+      \node[lbl] at (0.00, 1.98) {0};
+      \node[lbl] at (0.00, 1.42) {1};
+      \node[dots] at (-0.22, 1.08) {\dots};
+      \node[lbl] at (0.00, 0.74) {$i$};
+      \node[dots] at (-0.22, 0.40) {\dots};
+      \node[lbl] at (0.00, 0.06) {$p-1$};
+
+      \node[dots] at (2.85, 1.08) {\dots};
+      \node[dots] at (2.85, 0.40) {\dots};
+
+      \foreach \y in {1.98, 1.42, 0.74, 0.06} {
+        \draw[black!70] (1.60, \y-0.23) -- (1.60, \y+0.23);
+        \draw[black!70] (3.10, \y-0.23) -- (3.10, \y+0.23);
+        \draw[black!70] (3.58, \y-0.23) -- (3.58, \y+0.23);
+        \node[cell] at (3.34, \y) {\dots};
+      }
+
+      \node[cell] at (0.85, 1.98) {$0{\to}0$};
+      \node[cell] at (2.35, 1.98) {$0{\to}1$};
+      \node[cell] at (4.59, 1.98) {$0{\to}(p{-}1)$};
+
+      \node[cell] at (0.85, 1.42) {$1{\to}0$};
+      \node[cell] at (2.35, 1.42) {$1{\to}1$};
+      \node[cell] at (4.59, 1.42) {$1{\to}(p{-}1)$};
+
+      \node[cell] at (0.85, 0.74) {$i{\to}0$};
+      \node[cell] at (2.35, 0.74) {$i{\to}1$};
+      \node[cell] at (4.59, 0.74) {$i{\to}(p{-}1)$};
+
+      \node[cell] at (0.85, 0.06) {$(p{-}1){\to}0$};
+      \node[cell] at (2.35, 0.06) {$(p{-}1){\to}1$};
+      \node[cell] at (4.59, 0.06) {$(p{-}1){\to}(p{-}1)$};
+
+      \node[font=\scriptsize] at (2.85, -0.40) {а) до начала операции};
+
+      % Правая колонка (после завершения операции): [8.25 .. 13.75], ширина 5.50
+      \node[box] (R0) at (11.00, 1.98) {};
+      \node[box] (R1) at (11.00, 1.42) {};
+      \node[box] (Ri) at (11.00, 0.74) {};
+      \node[box] (Rp) at (11.00, 0.06) {};
+
+      \node[lbl] at (8.15, 1.98) {0};
+      \node[lbl] at (8.15, 1.42) {1};
+      \node[dots] at (7.93, 1.08) {\dots};
+      \node[lbl] at (8.15, 0.74) {$i$};
+      \node[dots] at (7.93, 0.40) {\dots};
+      \node[lbl] at (8.15, 0.06) {$p-1$};
+
+      \node[dots] at (11.00, 1.08) {\dots};
+      \node[dots] at (11.00, 0.40) {\dots};
+
+      \foreach \y in {1.98, 1.42, 0.74, 0.06} {
+        \draw[black!70] (9.75, \y-0.23) -- (9.75, \y+0.23);
+        \draw[black!70] (11.25, \y-0.23) -- (11.25, \y+0.23);
+        \draw[black!70] (11.73, \y-0.23) -- (11.73, \y+0.23);
+        \node[cell] at (11.49, \y) {\dots};
+      }
+
+      \node[cell] at (9.00, 1.98) {$0{\to}0$};
+      \node[cell] at (10.50, 1.98) {$1{\to}0$};
+      \node[cell] at (12.74, 1.98) {$(p{-}1){\to}0$};
+
+      \node[cell] at (9.00, 1.42) {$0{\to}1$};
+      \node[cell] at (10.50, 1.42) {$1{\to}1$};
+      \node[cell] at (12.74, 1.42) {$(p{-}1){\to}1$};
+
+      \node[cell] at (9.00, 0.74) {$0{\to}i$};
+      \node[cell] at (10.50, 0.74) {$1{\to}i$};
+      \node[cell] at (12.74, 0.74) {$(p{-}1){\to}i$};
+
+      \node[cell] at (9.00, 0.06) {$0{\to}(p{-}1)$};
+      \node[cell] at (10.50, 0.06) {$1{\to}(p{-}1)$};
+      \node[cell] at (12.74, 0.06) {$(p{-}1){\to}(p{-}1)$};
+
+      \node[font=\scriptsize] at (11.00, -0.40) {б) после завершения операции};
+
+      % Связующий узел и стрелки
+      \coordinate (hub) at (6.48, 1.02);
+      \fill (hub) circle (1.4pt);
+      \foreach \y in {1.98, 1.42, 0.74, 0.06} {
+        \draw (5.76, \y) -- (hub);
+        \draw[->, >=stealth] (hub) -- (7.20, \y);
+      }
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec08-mpi\_2.pdf}, стр.~19 (перерисована в TikZ). У каждого процесса есть отдельный блок для каждого адресата, а после обмена у ранга~$j$ собраны блоки от всех источников (транспонирование таблицы «источник--назначение», в отличие от \texttt{MPI\_Allgather}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 20
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Обобщённая передача данных от всех процессов всем процессам (часть 1 из 2)}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.16\baselineskip]
+int MPI_Alltoall(void *sbuf, int scount, MPI_Datatype stype,
+                 void *rbuf, int rcount, MPI_Datatype rtype,
+                 MPI_Comm comm);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \small
+  \renewcommand{\arraystretch}{1.08}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    sbuf, scount, stype & параметры передаваемых сообщений; \\
+    rbuf, rcount, rtype & параметры принимаемых сообщений; \\
+    comm & коммуникатор, в рамках которого выполняется передача данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~20 (правила вызова и \texttt{MPI\_Alltoallv} вынесены на следующий слайд). Значения \texttt{scount} и \texttt{rcount} задаются на \textbf{каждого} партнёра, а не на весь буфер целиком.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 20
+\begin{frame}{Коллективные операции передачи данных}{Обобщённая передача данных от всех процессов всем процессам (часть 2 из 2)}
+  \begin{itemize}\setlength{\itemsep}{0.30em}
+    \item Вызов функции \texttt{MPI\_Alltoall} при выполнении операции общего обмена данными должен быть выполнен в каждом процессе коммуникатора.
+    \item Вариант операции общего обмена данными, когда размеры передаваемых процессами сообщений могут быть различны, обеспечивается при помощи функции \texttt{MPI\_Alltoallv}.
+  \end{itemize}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале исправлена опечатка числа («при помощи функций» $\to$ «при помощи функции») и добавлена запятая перед «обеспечивается». Всеобщий обмен создаёт высокую сетевую нагрузку (типичный пример~--- перераспределение при FFT); при разных типах используют \texttt{MPI\_Alltoallw}, но заменять им локальные сеточные обмены без оценки цены нельзя.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 21
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Дополнительные операции редукции данных (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.18em}
+    \item \texttt{MPI\_Reduce} обеспечивает получение результатов редукции данных только на одном процессе.
+    \item Функция \texttt{MPI\_Allreduce} редукции и рассылки выполняет рассылку между процессами всех результатов операции редукции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Allreduce(void *sendbuf, void *recvbuf, int count,
+                  MPI_Datatype type, MPI_Op op, MPI_Comm comm);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Возможность управления распределением этих данных между процессами предоставляется функцией \texttt{MPI\_Reduce\_scatter}.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~21 (\texttt{MPI\_Scan} вынесен на следующий слайд). В оригинале исправлены регистр имени в тексте (\texttt{MPI\_AllReduce} $\to$ \texttt{MPI\_Allreduce}) и опечатка («предоставляется функций» $\to$ «предоставляется функцией»).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 21
+\begin{frame}[fragile]{Коллективные операции передачи данных}{Дополнительные операции редукции данных (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.18em}
+    \item Функция \texttt{MPI\_Scan} производит операцию сбора и обработки данных, при которой обеспечивается получение и всех частичных результатов редуцирования:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.16\baselineskip, belowskip=0.22\baselineskip]
+int MPI_Scan(void *sendbuf, void *recvbuf, int count,
+             MPI_Datatype type, MPI_Op op, MPI_Comm comm);
+\end{lstlisting}
+
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item \texttt{MPI\_Allreduce} выдаёт одинаковый итог всем участникам, \texttt{MPI\_Reduce\_scatter} редуцирует и распределяет части результата, а \texttt{MPI\_Scan} вычисляет префиксную редукцию по порядку рангов.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} для исключения вклада текущего ранга из префикса в MPI предусмотрена родственная операция \texttt{MPI\_Exscan} (у процесса с рангом~0 выходной буфер не определяется).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 22
+\begin{frame}{Коллективные операции передачи данных}{Дополнительные операции редукции данных}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item При выполнении функции \texttt{MPI\_Scan} элементы получаемых сообщений представляют собой результаты обработки соответствующих элементов передаваемых процессами сообщений, при этом для получения результатов на процессе с рангом $i$, $0 \le i < p$, используются данные от процессов, ранг которых меньше или равен $i$.
+  \end{itemize}}
+
+  \vspace{2pt}
+  \begin{center}
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw=black!80, minimum width=5.00cm, minimum height=0.44cm, inner sep=0pt},
+      cell/.style={font=\scriptsize, inner sep=1pt},
+      lbl/.style={font=\scriptsize, anchor=east},
+      dots/.style={font=\scriptsize}
+    ]
+      % Левая колонка (до начала операции): [0.10 .. 5.10], ширина 5.00 = 1.06 + 1.06 + 1.06 + 0.44 + 1.38
+      \node[box] (L0) at (2.60, 1.94) {};
+      \node[box] (L1) at (2.60, 1.38) {};
+      \node[box] (Li) at (2.60, 0.72) {};
+      \node[box] (Lp) at (2.60, 0.06) {};
+
+      \node[lbl] at (0.00, 1.94) {0};
+      \node[lbl] at (0.00, 1.38) {1};
+      \node[dots] at (-0.22, 1.05) {\dots};
+      \node[lbl] at (0.00, 0.72) {$i$};
+      \node[dots] at (-0.22, 0.39) {\dots};
+      \node[lbl] at (0.00, 0.06) {$p-1$};
+
+      \node[dots] at (2.60, 1.05) {\dots};
+      \node[dots] at (2.60, 0.39) {\dots};
+
+      \foreach \y in {1.94, 1.38, 0.72, 0.06} {
+        \draw[black!70] (1.16, \y-0.22) -- (1.16, \y+0.22);
+        \draw[black!70] (2.22, \y-0.22) -- (2.22, \y+0.22);
+        \draw[black!70] (3.28, \y-0.22) -- (3.28, \y+0.22);
+        \draw[black!70] (3.72, \y-0.22) -- (3.72, \y+0.22);
+        \node[cell] at (3.50, \y) {\dots};
+      }
+
+      \node[cell] at (0.63, 1.94) {$x_{00}$};
+      \node[cell] at (1.69, 1.94) {$x_{01}$};
+      \node[cell] at (2.75, 1.94) {$x_{02}$};
+      \node[cell] at (4.41, 1.94) {$x_{0,n-1}$};
+
+      \node[cell] at (0.63, 1.38) {$x_{10}$};
+      \node[cell] at (1.69, 1.38) {$x_{11}$};
+      \node[cell] at (2.75, 1.38) {$x_{12}$};
+      \node[cell] at (4.41, 1.38) {$x_{1,n-1}$};
+
+      \node[cell] at (0.63, 0.72) {$x_{i0}$};
+      \node[cell] at (1.69, 0.72) {$x_{i1}$};
+      \node[cell] at (2.75, 0.72) {$x_{i2}$};
+      \node[cell] at (4.41, 0.72) {$x_{i,n-1}$};
+
+      \node[cell] at (0.63, 0.06) {$x_{p-1,0}$};
+      \node[cell] at (1.69, 0.06) {$x_{p-1,1}$};
+      \node[cell] at (2.75, 0.06) {$x_{p-1,2}$};
+      \node[cell] at (4.41, 0.06) {$x_{p-1,n-1}$};
+
+      \node[font=\scriptsize] at (2.60, -0.38) {а) до начала операции};
+
+      % Правая колонка (после завершения операции): [7.75 .. 12.75], ширина 5.00
+      \node[box] (R0) at (10.25, 1.94) {};
+      \node[box] (R1) at (10.25, 1.38) {};
+      \node[box] (Ri) at (10.25, 0.72) {};
+      \node[box] (Rp) at (10.25, 0.06) {};
+
+      \node[lbl] at (7.65, 1.94) {0};
+      \node[lbl] at (7.65, 1.38) {1};
+      \node[dots] at (7.43, 1.05) {\dots};
+      \node[lbl] at (7.65, 0.72) {$i$};
+      \node[dots] at (7.43, 0.39) {\dots};
+      \node[lbl] at (7.65, 0.06) {$p-1$};
+
+      \node[dots] at (10.25, 1.05) {\dots};
+      \node[dots] at (10.25, 0.39) {\dots};
+
+      \foreach \y in {1.94, 1.38, 0.72, 0.06} {
+        \draw[black!70] (8.81, \y-0.22) -- (8.81, \y+0.22);
+        \draw[black!70] (9.87, \y-0.22) -- (9.87, \y+0.22);
+        \draw[black!70] (10.93, \y-0.22) -- (10.93, \y+0.22);
+        \draw[black!70] (11.37, \y-0.22) -- (11.37, \y+0.22);
+        \node[cell] at (11.15, \y) {\dots};
+      }
+
+      \node[cell] at (8.28, 1.94) {$y_{00}$};
+      \node[cell] at (9.34, 1.94) {$y_{01}$};
+      \node[cell] at (10.40, 1.94) {$y_{02}$};
+      \node[cell] at (12.06, 1.94) {$y_{0,n-1}$};
+
+      \node[cell] at (8.28, 1.38) {$y_{10}$};
+      \node[cell] at (9.34, 1.38) {$y_{11}$};
+      \node[cell] at (10.40, 1.38) {$y_{12}$};
+      \node[cell] at (12.06, 1.38) {$y_{1,n-1}$};
+
+      \node[cell] at (8.28, 0.72) {$y_{i0}$};
+      \node[cell] at (9.34, 0.72) {$y_{i1}$};
+      \node[cell] at (10.40, 0.72) {$y_{i2}$};
+      \node[cell] at (12.06, 0.72) {$y_{i,n-1}$};
+
+      \node[cell] at (8.28, 0.06) {$y_{p-1,0}$};
+      \node[cell] at (9.34, 0.06) {$y_{p-1,1}$};
+      \node[cell] at (10.40, 0.06) {$y_{p-1,2}$};
+      \node[cell] at (12.06, 0.06) {$y_{p-1,n-1}$};
+
+      \node[font=\scriptsize] at (10.25, -0.38) {б) после завершения операции};
+
+      % Связующий узел и стрелки
+      \coordinate (hub) at (5.98, 1.00);
+      \fill (hub) circle (1.3pt);
+      \foreach \y in {1.94, 1.38, 0.72, 0.06} {
+        \draw (5.26, \y) -- (hub);
+        \draw[->, >=stealth] (hub) -- (6.70, \y);
+      }
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec08-mpi\_2.pdf}, стр.~22 (перерисована в TikZ; согласован индекс процессов $p-1$ вместо ошибочного $n-1$ и $0 \le i < p$). Для $[1, 2, 3, 4]$ и \texttt{MPI\_SUM} \texttt{MPI\_Scan} даёт $[1, 3, 6, 10]$.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 23
+\begin{frame}{Производные типы данных в MPI}{}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.20em}
+    \item Во всех ранее рассмотренных примерах использования функций передачи данных предполагалось, что сообщения представляют собой некоторый непрерывный вектор элементов предусмотренного в MPI типа.
+    \item В общем случае необходимые к пересылке данные могут располагаться не рядом и состоять из разного типа значений:
+      \begin{itemize}\setlength{\itemsep}{0.14em}
+        \item разрозненные данные могут быть переданы с использованием нескольких сообщений (такой способ ведёт к накоплению латентности множества выполняемых операций передачи данных);
+        \item разрозненные данные могут быть предварительно упакованы в формат того или иного непрерывного вектора (появление лишних операций копирования данных).
+      \end{itemize}
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} пример несмежного участка~--- столбец матрицы при построчном (\textit{row-major}) хранении в~C. Производный тип описывает расположение в памяти, но не гарантирует отсутствия внутренних копий в реализации MPI.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 24
+\begin{frame}{Производные типы данных в MPI}{Карта и сигнатура типа}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.06em}
+    \item \textit{Производный тип данных} в MPI~--- описание набора значений предусмотренного в MPI типа, значения могут не располагаться непрерывно по памяти:
+      \begin{itemize}\setlength{\itemsep}{0.05em}\setlength{\topsep}{0.04em}
+        \item задание типа в MPI принято осуществлять при помощи \textit{карты типа (type map)} в виде последовательности описаний входящих в тип значений; каждое отдельное значение описывается указанием типа и смещения адреса месторасположения от некоторого базового адреса:
+      \end{itemize}
+      \par\vspace{0.10\baselineskip}\noindent
+      \fcolorbox{black!20}{black!3}{%
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+          \footnotesize\textbf{\textit{TypeMap}} $= \{(\mathrm{type}_0,\; \mathrm{disp}_0),\; (\mathrm{type}_1,\; \mathrm{disp}_1),\; \dots,\; (\mathrm{type}_{n-1},\; \mathrm{disp}_{n-1})\}$%
+        }%
+      }\par\vspace{0.10\baselineskip}
+      \begin{itemize}\setlength{\itemsep}{0.05em}
+        \item часть карты типа с указанием только типов значений именуется в MPI \textit{сигнатурой типа}:
+      \end{itemize}
+      \par\vspace{0.10\baselineskip}\noindent
+      \fcolorbox{black!20}{black!3}{%
+        \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+          \footnotesize\textbf{\textit{TypeSignature}} $= \{\mathrm{type}_0,\; \mathrm{type}_1,\; \dots,\; \mathrm{type}_{n-1}\}$%
+        }%
+      }
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} отправитель и получатель могут использовать разные карты типа при одной сигнатуре (например, столбец матрицы $\to$ непрерывный вектор).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 25
+\begin{frame}[fragile]{Производные типы данных в MPI}{Пример карты типа}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item \textbf{Пример.}
+      \begin{itemize}\setlength{\itemsep}{0.08em}
+        \item Пусть в сообщение должны входить значения переменных:
+      \end{itemize}
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.12\baselineskip]
+double a; /* адрес 24 */
+double b; /* адрес 40 */
+int    n; /* адрес 48 */
+\end{lstlisting}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item[]
+      \begin{itemize}
+        \item Тогда производный тип для описания таких данных должен иметь карту типа следующего вида:
+      \end{itemize}
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.10\baselineskip]
+{ (MPI_DOUBLE, 0),
+  (MPI_DOUBLE, 16),
+  (MPI_INT, 24)
+}
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} адреса на слайде~--- условная иллюстрация; реальные смещения получают через \texttt{MPI\_Get\_address}, не угадывая выравнивание структуры. Сам производный тип описывает память, но не выделяет её.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 26
+\begin{frame}{Производные типы данных в MPI}{Границы, протяжённость и размер}
+  \begingroup\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.04em}\setlength{\parskip}{0pt}
+    \item Для производных типов данных в MPI используется следующий ряд новых понятий:
+      \begin{itemize}\setlength{\itemsep}{0.03em}\setlength{\topsep}{0.02em}\setlength{\parskip}{0pt}
+        \item \textit{нижняя граница} типа:
+          \par\vspace{1pt}\centerline{$\mathit{lb}(\mathit{TypeMap}) = \min_j(\mathit{disp}_j)$}\vspace{1pt}
+        \item \textit{верхняя граница} типа:
+          \par\vspace{1pt}\centerline{$\mathit{ub}(\mathit{TypeMap}) = \max_j\bigl(\mathit{disp}_j + \mathrm{sizeof}(\mathit{type}_j)\bigr) + \Delta$}\vspace{1pt}
+        \item \textit{протяжённость} типа (размер памяти в байтах, который нужно отводить для одного элемента производного типа):
+          \par\vspace{1pt}\centerline{$\mathit{extent}(\mathit{TypeMap}) = \mathit{ub}(\mathit{TypeMap}) - \mathit{lb}(\mathit{TypeMap})$}\vspace{1pt}
+        \item \textit{размер} типа данных~--- это число байтов, которые занимают данные.
+      \end{itemize}
+  \end{itemize}
+  \vspace{2pt}
+  Различие в значениях протяжённости и размера состоит в величине округления для выравнивания адресов.
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} исправлено «следующих» $\to$ «следующий». Для 3 \texttt{double} с шагом 4 \textit{size}$=24$~Б, \textit{extent}$=72$~Б (шаг при \texttt{count} $> 1$).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 27
+\begin{frame}[fragile]{Производные типы данных в MPI}{Запрос протяжённости, размера, границ и адресов (часть 1 из 2)}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.16em}
+    \item Для получения значения протяжённости и размера типа в MPI предусмотрены функции:
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Type_extent(MPI_Datatype type, MPI_Aint *extent);
+int MPI_Type_size  (MPI_Datatype type, int *size);
+\end{lstlisting}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item В современном интерфейсе MPI (начиная с MPI-2; прежняя форма \texttt{MPI\_Type\_extent} удалена в MPI-3) для запроса границ и протяжённости используется функция:
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Type_get_extent(MPI_Datatype type,
+                        MPI_Aint *lb, MPI_Aint *extent);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} первый из двух слайдов со стр.~27 (\texttt{MPI\_Type\_lb}/\texttt{ub} и \texttt{MPI\_Address} вынесены на следующий слайд). В оригинале у \texttt{MPI\_Type\_size} ошибочно указан тип \texttt{MPI\_Aint *size} вместо \texttt{int *size}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 27
+\begin{frame}[fragile]{Производные типы данных в MPI}{Запрос протяжённости, размера, границ и адресов (часть 2 из 2)}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Определение нижней и верхней границ типа может быть выполнено при помощи функций:
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.14\baselineskip]
+int MPI_Type_lb(MPI_Datatype type, MPI_Aint *disp);
+int MPI_Type_ub(MPI_Datatype type, MPI_Aint *disp);
+\end{lstlisting}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Важной и необходимой при конструировании производных типов является функция получения адреса переменной:
+  \end{itemize}
+  \endgroup
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.12\baselineskip]
+int MPI_Address(void *location, MPI_Aint *address);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} функции \texttt{MPI\_Type\_lb}/\texttt{ub} и \texttt{MPI\_Address} устарели (удалены в MPI-3); их заменили \texttt{MPI\_Type\_get\_extent(type, \&lb, \&extent)} и \texttt{MPI\_Get\_address(location, \&address)}. Для сверхбольших типов в стандарте есть отдельные \texttt{\_x}/\texttt{\_c}-интерфейсы.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 28
+\begin{frame}{Производные типы данных в MPI}{Способы конструирования производных типов данных}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item \textit{\textbf{Непрерывный}} способ позволяет определить непрерывный набор элементов существующего типа как новый производный тип;
+    \item \textit{\textbf{Векторный}} способ обеспечивает создание нового производного типа как набора элементов существующего типа, между элементами которого существуют регулярные промежутки по памяти. При этом размер промежутков задаётся в числе элементов исходного типа;
+    \item \textit{\textbf{Индексный}} способ отличается от векторного метода тем, что промежутки между элементами исходного типа могут иметь нерегулярный характер;
+    \item \textit{\textbf{Структурный}} способ обеспечивает самое общее описание производного типа через явное указание карты создаваемого типа данных.
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} перед выбором конструктора (\textit{contiguous}, \textit{vector}, \textit{indexed}, \textit{struct}) изобразите нужные элементы в памяти; время создания типа учитывайте одинаково во всех сравниваемых версиях.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 29
+\begin{frame}[fragile]{Производные типы данных в MPI}{Непрерывный способ конструирования (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Конструктор непрерывного типа:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Type_contiguous(int count, MPI_Datatype oldtype,
+                        MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Новый тип \textit{newtype} создаётся как \textit{count} элементов исходного типа \textit{oldtype}, повторяемых с шагом $\mathit{extent}(\mathit{oldtype})$.
+    \item Если исходный тип \textit{oldtype} содержит внутренние или хвостовые промежутки выравнивания, они сохраняются в каждом повторении, поэтому «непрерывный» конструктор не удаляет пропуски в байтах.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~29 (числовой пример карты типа вынесен на следующий слайд). В оригинале исправлена опечатка \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 29
+\begin{frame}[fragile]{Производные типы данных в MPI}{Непрерывный способ конструирования (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item Например, если исходный тип данных \texttt{oldtype} имеет карту типа:
+  \end{itemize}}
+  \begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.12\baselineskip]
+{ (MPI_INT, 0), (MPI_DOUBLE, 8) }
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item то вызов функции \texttt{MPI\_Type\_contiguous} с параметрами:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.12\baselineskip]
+MPI_Type_contiguous(2, oldtype, &newtype);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item приведёт к созданию типа данных с картой типа:
+  \end{itemize}}
+  \begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.10\baselineskip]
+{ (MPI_INT, 0), (MPI_DOUBLE, 8), (MPI_INT, 16), (MPI_DOUBLE, 24) }
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} второе повторение сдвигается на \textit{extent}(\texttt{oldtype})$=16$~Б (для 4-байтового \texttt{MPI\_INT} промежуток 4..7 и 8-байтовый \texttt{MPI\_DOUBLE} в 8..15 дают шаг 16).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 30
+\begin{frame}[fragile]{Производные типы данных в MPI}{Векторный способ конструирования (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item При векторном способе новый производный тип создаётся как набор блоков из элементов исходного типа, при этом между блоками могут иметься регулярные промежутки по памяти:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.10\baselineskip]
+int MPI_Type_vector(int count, int blocklen, int stride,
+                    MPI_Datatype oldtype, MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{2pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.03}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    count & количество блоков; \\
+    blocklen & размер каждого блока (в элементах \texttt{oldtype}); \\
+    stride & шаг между \textbf{началами} соседних блоков в единицах \texttt{oldtype}; \\
+    oldtype & исходный тип данных; \\
+    newtype & новый определяемый тип данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} в оригинале исправлено \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype}, а для \texttt{stride} дано неточное пояснение «количество элементов, расположенных между двумя соседними блоками» (на деле это шаг между их началами).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 30
+\begin{frame}[fragile]{Производные типы данных в MPI}{Векторный способ конструирования (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Если интервалы между блоками задаются в байтах, а не в элементах исходного типа данных, следует использовать функцию:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Type_hvector(int count, int blocklen, MPI_Aint stride,
+                     MPI_Datatype oldtype, MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item Типовой пример~--- передача столбца матрицы размером $\mathit{rows} \times \mathit{cols}$ (хранение по строкам): вызов \texttt{MPI\_Type\_vector(rows, 1, cols, MPI\_DOUBLE, \&col\_type)}.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале исправлена опечатка \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype}. Устаревшая \texttt{MPI\_Type\_hvector} (удалена в MPI-3) заменена на современную байтовую функцию \texttt{MPI\_Type\_create\_hvector}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 31
+\begin{frame}[fragile]{Производные типы данных в MPI}{Векторный способ конструирования: подмассивы}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Создание производных типов для описания подмассивов многомерных массивов:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.08\baselineskip]
+int MPI_Type_create_subarray(int ndims, int *sizes, int *subsizes,
+    int *starts, int order,
+    MPI_Datatype oldtype, MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{1pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.01}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    ndims & размерность массива; \\
+    sizes & количество элементов в каждой размерности исходного массива; \\
+    subsizes & количество элементов в каждой размерности подмассива; \\
+    starts & индексы начальных элементов в каждой размерности подмассива; \\
+    order & порядок хранения (\texttt{MPI\_ORDER\_C} или \texttt{MPI\_ORDER\_FORTRAN}); \\
+    oldtype & тип данных элементов исходного массива; \\
+    newtype & новый тип данных для описания подмассива.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} в оригинале исправлено \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype}; подпись \texttt{order} («необходимость переупорядочения») заменена на фактический смысл~--- порядок хранения (проверяйте, чтобы подмассив не выходил за \texttt{sizes}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 32
+\begin{frame}[fragile]{Производные типы данных в MPI}{Индексный способ конструирования (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Новый производный тип создаётся как набор блоков разного размера из элементов исходного типа, при этом между блоками могут иметься разные промежутки по памяти:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.10\baselineskip]
+int MPI_Type_indexed(int count, int blocklens[], int indices[],
+                     MPI_Datatype oldtype, MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{1pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.03}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    count & количество блоков; \\
+    blocklens & количество элементов в каждом блоке; \\
+    indices & смещение каждого блока от начала типа (в единицах \texttt{oldtype}); \\
+    oldtype & исходный тип данных; \\
+    newtype & новый определяемый тип данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} первый из двух слайдов со стр.~32 (\texttt{MPI\_Type\_hindexed} вынесен на следующий слайд). В оригинале исправлены \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype} и опечатка «в каждов блоке» $\to$ «в каждом блоке».}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 32
+\begin{frame}[fragile]{Производные типы данных в MPI}{Индексный способ конструирования (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item Если интервалы между блоками задаются в байтах, а не в элементах исходного типа данных, следует использовать функцию:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.12\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Type_hindexed(int count, int blocklens[],
+                      MPI_Aint indices[], MPI_Datatype oldtype,
+                      MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item Значения \texttt{indices} задаются относительно базы типа (а не как число пропущенных элементов между соседними блоками).
+    \item При конструировании удобно сначала выписать ожидаемый порядок элементов на небольшой тестовой матрице.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале исправлено \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype}. Устаревшая функция \texttt{MPI\_Type\_hindexed} (удалена в MPI-3) заменена на \texttt{MPI\_Type\_create\_hindexed}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 33
+\begin{frame}[fragile]{Производные типы данных в MPI}{Индексный способ конструирования: верхняя треугольная матрица}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.12em}
+    \item Конструирование типа для описания верхней треугольной матрицы размером $n \times n$:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.14\baselineskip, belowskip=0.16\baselineskip]
+// конструирование типа для описания верхней треугольной матрицы
+for (i = 0; i < n; i++) {
+  blocklens[i] = n - i;
+  indices[i]   = i * n + i;
+}
+MPI_Type_indexed(n, blocklens, indices, ElemType, &UTMatrixType);
+\end{lstlisting}
+
+  {\small Для $n = 3$ получаем смещения $\{0, 4, 8\}$ и длины блоков $\{3, 2, 1\}$, что выбирает элементы $0, 1, 2, 4, 5, 8$ (в предположении построчного хранения).}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} в оригинале исправлены три ошибки: «конструирования» $\to$ «конструирование», запятая в заголовке цикла (\texttt{for (i=0, i<n; i++)} $\to$ \texttt{;}) и перепутанные/лишне разыменованные типы в вызове (\texttt{\&UTMatrixType, \&ElemType} $\to$ \texttt{ElemType, \&UTMatrixType}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 34
+\begin{frame}[fragile]{Производные типы данных в MPI}{Структурный способ конструирования}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Является самым общим методом конструирования производного типа данных при явном задании соответствующей карты типа:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.08\baselineskip]
+int MPI_Type_struct(int count, int blocklens[],
+                    MPI_Aint indices[], MPI_Datatype oldtypes[],
+                    MPI_Datatype *newtype);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{1pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.02}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    count & количество блоков; \\
+    blocklens & количество элементов в каждом блоке; \\
+    indices & смещение каждого блока от начала типа (в байтах); \\
+    oldtypes & исходные типы данных в каждом блоке в отдельности; \\
+    newtype & новый определяемый тип данных.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} исправлены \texttt{MPI\_Data\_type} $\to$ \texttt{MPI\_Datatype} и «в каждов» $\to$ «в каждом». Современная функция~--- \texttt{MPI\_Type\_create\_struct}; для массива C-структур с учётом хвостового выравнивания может требоваться \texttt{MPI\_Type\_create\_resized}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 35
+\begin{frame}[fragile]{Производные типы данных в MPI}{Объявление производных типов и их удаление}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item Перед использованием созданный тип \textit{должен быть объявлен}:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.18\baselineskip]
+int MPI_Type_commit(MPI_Datatype *type);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item При завершении использования производный тип должен быть аннулирован при помощи функции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.14\baselineskip]
+int MPI_Type_free(MPI_Datatype *type);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} \texttt{MPI\_Type\_free} освобождает дескриптор типа, но не пользовательские буферы данных. При использовании неблокирующих обменов тип и буферы следует освобождать только после завершения запросов (\texttt{MPI\_Waitall}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 36
+\begin{frame}[fragile]{Производные типы данных в MPI}{Упаковка и распаковка данных: функция \texttt{MPI\_Pack}}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.06em}
+    \item Явный способ сборки и разборки сообщений, в которые могут входить значения разных типов, располагаемые в разных областях памяти:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.06\baselineskip, belowskip=0.06\baselineskip]
+int MPI_Pack(void *data, int count, MPI_Datatype type,
+             void *buf, int bufsize, int *bufpos, MPI_Comm comm);
+\end{lstlisting}
+  {\small\textbf{где:}}\par\vspace{1pt}
+  \begingroup
+  \footnotesize
+  \renewcommand{\arraystretch}{1.00}
+  \noindent\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l @{\hspace{5pt}---\hspace{5pt}} >{\raggedright\arraybackslash}X@{}}
+    data & буфер памяти с элементами для упаковки; \\
+    count & количество элементов в буфере; \\
+    type & тип данных для упаковываемых элементов; \\
+    buf & буфер памяти для упаковки; \\
+    bufsize & размер буфера в байтах; \\
+    bufpos & позиция для начала записи в буфер (в байтах от начала буфера); \\
+    comm & коммуникатор для упакованного сообщения.
+  \end{tabularx}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в списке параметров исправлено расхождение оригинала \texttt{buflen} $\to$ \texttt{bufsize} (и «располагаемых» $\to$ «располагаемые»). Значение \texttt{bufpos} обновляется библиотекой: перед новым сообщением сбрасывается в 0.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 37
+\begin{frame}{Производные типы данных в MPI}{Схема работы \texttt{MPI\_Pack} и \texttt{MPI\_Unpack}}
+  \begin{center}
+    \resizebox{0.78\textwidth}{!}{%
+    \begin{tikzpicture}[
+      lbl/.style={font=\scriptsize, anchor=west},
+      darrow/.style={draw=black!80, fill=white, single arrow, shape border rotate=270, minimum height=0.40cm, minimum width=0.22cm, single arrow head extend=0.05cm, single arrow tip angle=110, inner sep=1pt}
+    ]
+      % Левая колонка: а) упаковка данных
+      \node[lbl] at (0.0, 3.20) {данные для упаковки};
+      \draw[fill=black!85, draw=black!85] (0.0, 2.75) rectangle (0.85, 3.03);
+
+      \node[lbl] at (0.0, 2.50) {Буфер упаковки};
+      \draw[fill=black!25, draw=black!80] (0.0, 2.08) rectangle (1.65, 2.34);
+      \draw[fill=white, draw=black!80] (1.65, 2.08) rectangle (4.30, 2.34);
+      \fill (1.65, 1.66) circle (0.9pt);
+      \draw[->, >=stealth] (1.65, 1.66) -- (1.65, 2.08);
+      \node[font=\scriptsize, anchor=west] at (1.76, 1.80) {\texttt{bufpos}};
+
+      \node[darrow] at (2.15, 1.35) {};
+      \node[font=\scriptsize\ttfamily, anchor=west] at (2.48, 1.35) {MPI\_Pack};
+
+      \node[lbl] at (0.0, 0.80) {данные для упаковки};
+      \draw[fill=black!85, draw=black!85] (0.0, 0.40) rectangle (0.85, 0.68);
+
+      \node[lbl] at (0.0, 0.16) {Буфер упаковки};
+      \draw[fill=black!25, draw=black!80] (0.0, -0.26) rectangle (1.65, 0.00);
+      \draw[fill=black!85, draw=black!80] (1.65, -0.26) rectangle (2.50, 0.00);
+      \draw[fill=white, draw=black!80] (2.50, -0.26) rectangle (4.30, 0.00);
+      \fill (2.50, -0.64) circle (0.9pt);
+      \draw[->, >=stealth] (2.50, -0.64) -- (2.50, -0.26);
+      \node[font=\scriptsize, anchor=west] at (2.61, -0.50) {\texttt{bufpos}};
+
+      \node[font=\scriptsize] at (2.15, -0.95) {а) упаковка данных};
+
+      % Правая колонка: б) распаковка данных
+      \node[lbl] at (5.7, 3.20) {буфер для распаковываемых данных};
+      \draw[fill=white, draw=black!80] (5.7, 2.75) rectangle (6.55, 3.03);
+
+      \node[lbl] at (5.7, 2.50) {Распаковываемый буфер};
+      \draw[fill=white, draw=black!80] (5.7, 2.08) rectangle (6.55, 2.34);
+      \draw[fill=black!85, draw=black!80] (6.55, 2.08) rectangle (7.40, 2.34);
+      \draw[fill=black!25, draw=black!80] (7.40, 2.08) rectangle (10.00, 2.34);
+      \fill (6.55, 1.66) circle (0.9pt);
+      \draw[->, >=stealth] (6.55, 1.66) -- (6.55, 2.08);
+      \node[font=\scriptsize, anchor=west] at (6.66, 1.80) {\texttt{bufpos}};
+
+      \node[darrow] at (7.85, 1.35) {};
+      \node[font=\scriptsize\ttfamily, anchor=west] at (8.18, 1.35) {MPI\_Unpack};
+
+      \node[lbl] at (5.7, 0.80) {данные после распаковки};
+      \draw[fill=black!85, draw=black!85] (5.7, 0.40) rectangle (6.55, 0.68);
+
+      \node[lbl] at (5.7, 0.16) {Распаковываемый буфер};
+      \draw[fill=white, draw=black!80] (5.7, -0.26) rectangle (6.55, 0.00);
+      \draw[fill=black!85, draw=black!80] (6.55, -0.26) rectangle (7.40, 0.00);
+      \draw[fill=black!25, draw=black!80] (7.40, -0.26) rectangle (10.00, 0.00);
+      \fill (7.40, -0.64) circle (0.9pt);
+      \draw[->, >=stealth] (7.40, -0.64) -- (7.40, -0.26);
+      \node[font=\scriptsize, anchor=west] at (7.51, -0.50) {\texttt{bufpos}};
+
+      \node[font=\scriptsize] at (7.85, -0.95) {б) распаковка данных};
+    \end{tikzpicture}%
+    }
+  \end{center}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Источник схемы:} \texttt{hpc-lec08-mpi\_2.pdf}, стр.~37 (перерисована в TikZ). Порядок и типы вызовов \texttt{MPI\_Unpack} должны строго соответствовать последовательности \texttt{MPI\_Pack} (упакованный буфер не хранит метаданные полей).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 38
+\begin{frame}[fragile]{Производные типы данных в MPI}{Размер упаковки и распаковка: \texttt{MPI\_Pack\_size} и \texttt{MPI\_Unpack}}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item Для определения необходимого размера буфера для упаковки может быть использована функция:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.06\baselineskip, belowskip=0.10\baselineskip]
+int MPI_Pack_size(int count, MPI_Datatype type, MPI_Comm comm,
+                  int *size);
+\end{lstlisting}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.08em}
+    \item После упаковки всех необходимых данных подготовленный буфер может быть использован в функциях передачи данных с указанием типа \texttt{MPI\_PACKED}.
+    \item После получения сообщения с типом \texttt{MPI\_PACKED} данные могут быть распакованы при помощи функции:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.06\baselineskip, belowskip=0.08\baselineskip]
+int MPI_Unpack(void *buf, int bufsize, int *bufpos, void *data,
+               int count, MPI_Datatype type, MPI_Comm comm);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в оригинале у \texttt{MPI\_Pack\_size} пропущен возвращаемый тип \texttt{int}. Функция \texttt{MPI\_Pack\_size} даёт верхнюю оценку (для нескольких полей оценки суммируют), а пересылать следует фактически заполненные \texttt{bufpos} байт.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 39
+\begin{frame}[fragile]{Производные типы данных в MPI}{Пример упаковки и распаковки (часть 1 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.10em}
+    \item Вызов функции \texttt{MPI\_Pack} осуществляется последовательно для упаковки всех необходимых данных. Если в сообщение должны входить данные:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.10\baselineskip]
+double a /* адрес 24 */; double b /* адрес 40 */; int n /* адрес 48 */;
+\end{lstlisting}
+  {\small то для их упаковки необходимо выполнить:}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.08\baselineskip, belowskip=0.10\baselineskip]
+bufpos = 0;
+MPI_Pack(&a, 1, MPI_DOUBLE, buf, buflen, &bufpos, comm);
+MPI_Pack(&b, 1, MPI_DOUBLE, buf, buflen, &bufpos, comm);
+MPI_Pack(&n, 1, MPI_INT,    buf, buflen, &bufpos, comm);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} первый из двух слайдов со стр.~39 (\texttt{MPI\_Unpack} вынесен на следующий слайд). В оригинале в \texttt{MPI\_Pack} ошибочно переданы значения \texttt{a, b, n} вместо адресов \texttt{\&a, \&b, \&n}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 39
+\begin{frame}[fragile]{Производные типы данных в MPI}{Пример упаковки и распаковки (часть 2 из 2)}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.14em}
+    \item После упаковки буфер пересылается с типом \texttt{MPI\_PACKED} и размером \texttt{bufpos} (например, \texttt{MPI\_Send(buf, bufpos, MPI\_PACKED, ...)}).
+    \item Для распаковки упакованных данных необходимо выполнить:
+  \end{itemize}}
+  \begin{lstlisting}[basicstyle=\ttfamily\footnotesize, aboveskip=0.10\baselineskip, belowskip=0.16\baselineskip]
+bufpos = 0;
+MPI_Unpack(buf, buflen, &bufpos, &a, 1, MPI_DOUBLE, comm);
+MPI_Unpack(buf, buflen, &bufpos, &b, 1, MPI_DOUBLE, comm);
+MPI_Unpack(buf, buflen, &bufpos, &n, 1, MPI_INT,    comm);
+\end{lstlisting}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание (поправка):} в оригинале в \texttt{MPI\_Unpack} также ошибочно переданы \texttt{a, b, n} вместо адресов выходных переменных \texttt{\&a, \&b, \&n}. Перед началом распаковки позицию \texttt{bufpos} обязательно сбрасывают в~0.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 40
+\begin{frame}{Производные типы данных в MPI}{Оценка применимости упаковки и распаковки}
+  {\small
+  \begin{itemize}\setlength{\itemsep}{0.20em}
+    \item Данный подход приводит к необходимости дополнительных действий по упаковке и распаковке данных;
+    \item Он может быть оправдан при сравнительно небольших размерах сообщений и при малом количестве повторений;
+    \item Упаковка и распаковка может оказаться полезной при явном использовании буферов для буферизованного способа передачи данных.
+  \end{itemize}}
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} упаковка добавляет накладные расходы CPU и памяти, но сокращает число сообщений и упрощает протокол при меняющемся наборе полей. Сравнивайте полное время (упаковка + передача + распаковка) с альтернативой, а для разовых пересылок учитывайте и стоимость создания производного типа.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 41
+\begin{frame}{Заключение}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Во второй презентации раздела рассмотрены имеющиеся в MPI операции передачи данных между двумя процессами, а также возможные режимы выполнения этих операций.
+    \item Обсуждается вопрос организации неблокирующих обменов данными между процессами.
+    \item Подробно рассмотрены коллективные операции передачи данных.
+    \item Представлены все основные способы конструирования и использования производных типов данных в MPI.
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} главное условие корректности~--- программы не должны опираться на неявную буферизацию MPI. Выбор коллективной операции определяется семантикой задачи, а производного типа~--- точным описанием раскладки данных в памяти. Время выполнения само по себе никогда не оправдывает нарушения корректности.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 42
+\begin{frame}{Вопросы для обсуждения}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item Достаточность состава поддерживаемых в MPI операций передачи данных.
+    \item Рекомендации по использованию разных способов конструирования типов данных.
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} быстрая самопроверка: для сбора суммы всем процессам подходит \texttt{MPI\_Allreduce}, для объединения блоков на каждом процессе~--- \texttt{MPI\_Allgather} / \texttt{MPI\_Allgatherv}, для раздачи неравных блоков~--- \texttt{MPI\_Scatterv}, для столбца матрицы~--- \texttt{MPI\_Type\_vector} или \texttt{MPI\_Pack}. После \texttt{MPI\_Isend} изменять буфер допустимо только после завершения запроса (\texttt{MPI\_Wait} / \texttt{MPI\_Test}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 43
+\begin{frame}{Темы заданий для самостоятельной работы}{Операции передачи данных между двумя процессами}
+  \begingroup\footnotesize
+  \begin{enumerate}\setlength{\itemsep}{0.14em}
+    \item Подготовьте варианты ранее разработанных программ с разными режимами выполнения операций передачи данных. Сравните время выполнения операций передачи данных при разных режимах работы.
+    \item Подготовьте варианты ранее разработанных программ с использованием неблокирующего способа выполнения операций передачи данных. Оцените необходимое количество вычислительных операций для того, чтобы полностью совместить передачу данных и вычисления. Разработайте программу, в которой бы полностью отсутствовали задержки вычислений из-за ожидания передаваемых данных.
+    \item Выполните задание 2 с использованием операции одновременного выполнения передачи и приёма данных. Сравните результаты вычислительных экспериментов.
+  \end{enumerate}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в исходном слайде в п.~3 допущена опечатка («задание 3» вместо «задание 2»); ссылка исправлена. На практике измеряйте парные обмены по схеме \emph{ping-pong} (латентность и пропускная способность), проверяйте эквивалентность по содержимому, а при совмещении вычислений с обменом гарантируйте независимость данных между запуском и \texttt{MPI\_Wait}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 44
+\begin{frame}{Темы заданий для самостоятельной работы}{Коллективные операции передачи данных}
+  \begingroup\small
+  \begin{enumerate}\setlength{\itemsep}{0.32em}
+    \setcounter{enumi}{3}
+    \item Разработайте программу-пример для каждой имеющейся в MPI коллективной операции.
+    \item Разработайте реализации коллективных операций при помощи парных обменов между процессами. Выполните вычислительные эксперименты и сравните время выполнения разработанных программ и функций MPI для коллективных операций.
+    \item Разработайте программу, выполните эксперименты и сравните результаты для разных алгоритмов реализации операции сбора, обработки и рассылки данных всем процессам (функция \texttt{MPI\_Allreduce}).
+  \end{enumerate}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в п.~6 исправлена опечатка оригинала («всех процессам» $\to$ «всем процессам»). При реализации включайте векторные варианты \texttt{MPI\_Scatterv} и \texttt{MPI\_Gatherv} для неравных блоков; сравнивая алгоритмы редукции, сохраняйте одинаковую математику (с учётом порядка суммирования) и единые границы замеров времени.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 45
+\begin{frame}{Темы заданий для самостоятельной работы}{Производные типы в MPI (часть 1 из 2)}
+  \begingroup\small
+  \begin{enumerate}\setlength{\itemsep}{0.32em}
+    \setcounter{enumi}{6}
+    \item Разработайте программу-пример для каждого имеющегося в MPI способа конструирования производных типов данных.
+    \item Разработайте программу-пример с использованием функций упаковки и распаковки данных. Выполните эксперименты и сравните с результатами при использовании производных типов данных.
+    \item Разработайте производные типы данных для строк, столбцов, диагоналей матриц.
+  \end{enumerate}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} при отладке производных типов сверяйте ожидаемую последовательность элементов, заранее заполняйте незадействованные ячейки приёмного буфера различимыми маркерными значениями и обязательно проверяйте передачу массива элементов (\texttt{count > 1}) для выявления ошибок размера (\emph{extent}).}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 45
+\begin{frame}{Темы заданий для самостоятельной работы}{Производные типы в MPI (часть 2 из 2)}
+  \begingroup\small
+  \begin{enumerate}\setlength{\itemsep}{0.28em}
+    \setcounter{enumi}{9}
+    \item Разработайте программу-пример для каждой из рассмотренных функций для управления процессами и коммуникаторами.
+    \item Разработайте программу для представления множества процессов в виде прямоугольной решётки. Создайте коммуникаторы для каждой строки и столбца процессов. Выполните коллективную операцию для всех процессов и для одного из созданных коммуникаторов. Сравните время выполнения операции.
+    \item Изучите самостоятельно и разработайте программы-примеры для передачи данных между процессами разных коммуникаторов.
+  \end{enumerate}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} темы 10--12 затрагивают управление группами, коммуникаторами и декартовыми топологиями процессов~--- этому посвящена следующая лекция раздела (\texttt{08-mpi-topologies}); для обмена между разными группами используются интеркоммуникаторы.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 46
+\begin{frame}{Ссылки}
+  \begingroup\small
+  \begin{itemize}\setlength{\itemsep}{0.32em}
+    \item Информационный ресурс Интернет с описанием стандарта MPI: \url{http://www.mpiforum.org}
+    \item Одна из наиболее распространённых реализаций MPI, библиотека MPICH, представлена на \url{http://www-unix.mcs.anl.gov/mpi/mpich}
+    \item Библиотека MPICH2 с реализацией стандарта MPI-2 содержится на \url{http://www-unix.mcs.anl.gov/mpi/mpich2}
+    \item Русскоязычные материалы о MPI имеются на сайте \url{http://www.parallel.ru}
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} приведены исторические адреса 2005\,г. (в оригинале \texttt{mpiforum.org} указано без дефиса). Актуальные ресурсы: \url{https://www.mpi-forum.org/docs/} и \url{https://www.mpich.org/}; локальные учебные материалы и справочники собраны в \texttt{04\_Источники/}, для сборки примеров используется обёртка \texttt{mpicc}.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 47
+\begin{frame}{Литература}{Часть 1 из 2}
+  \begingroup\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.22em}
+    \item \textbf{Воеводин В.\,В., Воеводин Вл.\,В.} (2002). Параллельные вычисления.~--- СПб.: БХВ-Петербург.
+    \item \textbf{Корнеев В.\,В.} (2003). Параллельное программирование в MPI.~--- Москва--Ижевск: Институт компьютерных исследований, 2003.
+    \item \textbf{Немнюгин С., Стесик О.} (2002). Параллельное программирование для многопроцессорных вычислительных систем.~--- СПб.: БХВ-Петербург.
+    \item \textbf{Gropp, W.,} Lusk, E., Skjellum, A. (1994). Using MPI: Portable Parallel Programming with the Message-Passing Interface.~--- MIT Press.
+    \item \textbf{Gropp, W.,} Lusk, E., Skjellum, A. (1999a). Using MPI~--- 2nd Edition: Portable Parallel Programming with the Message Passing Interface (Scientific and Engineering Computation).~--- MIT Press.
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в исходном слайде фамилия \emph{Gropp} ошибочно приведена как \emph{Group}, в записи Корнеева (2003) отсутствовали точка и пробел после запятой; пунктуация и опечатка исправлены, декоративное подчёркивание части издательств снято.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 48
+\begin{frame}{Литература}{Часть 2 из 2}
+  \begingroup\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.28em}
+    \item \textbf{Gropp, W.,} Lusk, E., Thakur, R. (1999b). Using MPI-2: Advanced Features of the Message Passing Interface (Scientific and Engineering Computation).~--- MIT Press.
+    \item \textbf{Pacheco, P.} (1996). Parallel Programming with MPI.~--- Morgan Kaufmann.
+    \item \textbf{Quinn, M.\,J.} (2004). Parallel Programming in C with MPI and OpenMP.~--- New York, NY: McGraw-Hill.
+    \item \textbf{Snir, M.,} Otto, S., Huss-Lederman, S., Walker, D., Dongarra, J. (1996). \emph{MPI: The Complete Reference}.~--- MIT Press, Boston, 1996.
+  \end{itemize}
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в исходном слайде фамилия \emph{Gropp} ошибочно приведена как \emph{Group}; опечатка исправлена, а подчёркивание названия и издательства в последней записи заменено курсивом. Книга \emph{Using MPI-2} также охватывает односторонние операции и параллельный ввод-вывод стандарта MPI-2.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 49
+\begin{frame}{Авторский коллектив}
+  \begingroup\small
+  \setlength{\parskip}{0.16em}
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гергель В.\,П.}, профессор, д.т.н., руководитель\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гришагин В.\,А.}, доцент, к.ф.м.н.\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Абросимова О.\,Н.}, ассистент (раздел 10)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Лабутин Д.\,Ю.}, ассистент (система ПараЛаб)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Курылев А.\,Л.}, ассистент (лабораторные работы 4, 5)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Сысоев А.\,В.}, ассистент (раздел 1)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Гергель А.\,В.}, аспирант (раздел 12, лабораторная работа 6)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Лабутина А.\,А.}, аспирант (разделы 7, 8, 9, лабораторные работы 1, 2, 3, система ПараЛаб)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Сенин А.\,В.}, аспирант (раздел 11, лабораторные работы по Microsoft Compute Cluster)\par
+  \hangindent=1.5em\hangafter=1\noindent\textbf{Ливерко С.\,В.} (система ПараЛаб)\par
+  \endgroup
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 50
+\begin{frame}{О проекте}{Образовательный комплекс (часть 1 из 2)}
+  \begingroup\small
+  \setlength{\parindent}{0pt}
+  \setlength{\parskip}{0.45em}
+  Целью проекта является создание образовательного комплекса «Многопроцессорные вычислительные системы и параллельное программирование», обеспечивающего рассмотрение вопросов параллельных вычислений, предусматриваемых рекомендациями Computing Curricula 2001 Международных организаций IEEE-CS и ACM.
+
+  Данный образовательный комплекс может быть использован для обучения на начальном этапе подготовки специалистов в области информатики, вычислительной техники и информационных технологий.
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} в первом абзаце оригинала исправлено падежное согласование («комплекса ..., обеспечивающий» $\to$ «обеспечивающего»); исторические логотипы ННГУ им.~Н.\,И.~Лобачевского и Microsoft опущены с сохранением атрибуции.}
+\end{frame}
+
+% source-file: 01_Лекции_СПбГУ/hpc-lec08-mpi_2.pdf
+% source-page: 50
+\begin{frame}{О проекте}{Состав комплекса и организация проекта (часть 2 из 2)}
+  \begingroup\small
+  \setlength{\parindent}{0pt}
+  \setlength{\parskip}{0.45em}
+  Образовательный комплекс включает \textbf{учебный курс «Введение в методы параллельного программирования»} и \textbf{лабораторный практикум «Методы и технологии разработки параллельных программ»}, что позволяет органично сочетать фундаментальное образование в области программирования и практическое обучение методам разработки масштабного программного обеспечения для решения сложных вычислительно-трудоёмких задач на высокопроизводительных вычислительных системах.
+
+  Проект выполнялся в Нижегородском государственном университете им.~Н.\,И.~Лобачевского на кафедре математического обеспечения ЭВМ факультета вычислительной математики и кибернетики (\url{http://www.software.unn.ac.ru}). Выполнение проекта осуществлялось при поддержке компании Microsoft.
+  \endgroup
+
+  \vfill
+  {\footnotesize\raggedright\textbf{Примечание:} продолжение раздела MPI~--- группы процессов, коммуникаторы и топологии~--- рассматривается в следующей лекции (\texttt{08-mpi-topologies}).}
+\end{frame}
+
+\end{document}

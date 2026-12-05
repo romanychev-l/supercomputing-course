@@ -67,7 +67,7 @@
     "pages": 50,
     "notes": "05_Конспекты/07_MPI_Обмены_и_типы.md",
     "target": "08_LaTeX/07-mpi-types/main.tex",
-    "status": "planned"
+    "status": "review"
   },
   {
     "id": "08-mpi-topologies",
